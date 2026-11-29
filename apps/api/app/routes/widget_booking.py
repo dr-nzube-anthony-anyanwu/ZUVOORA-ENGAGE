@@ -58,6 +58,15 @@ UNAVAILABLE = (
     "Online booking is not available right now. You can ask the clinic team to contact you."
 )
 SLOT_GONE = "Sorry, that time is no longer available. Please choose another time."
+PHONE_REFUSED = (
+    "The booking system could not accept that phone number. Please write it with the country "
+    "code (for example +234 803 123 4567), or leave it empty."
+)
+REFUSED = (
+    "Sorry, the booking system could not accept this booking. Please try again, or ask the "
+    "clinic team to contact you."
+)
+RECHECK_WINDOW = timedelta(days=1)
 UNCONFIRMED = (
     "We could not confirm your booking with the clinic's calendar just now. Nothing is confirmed "
     "yet: the clinic team has your details and will contact you to confirm."
@@ -308,14 +317,16 @@ def book(
                 409, "booking_in_progress", "A booking is already in progress in this chat."
             ) from exc
 
-    # 2. Re-check the time is still offered (nothing has been sent to the provider yet).
+    # 2. Re-check the time is still offered (nothing has been sent to the provider yet). The
+    # window runs to the next day: a provider may list only times whose WHOLE appointment fits
+    # inside the requested window, so a window of a few minutes would never contain the slot.
     try:
         still_free = any(
             s.start == body.start
             for s in provider.slots(
                 kind["provider_event_type_id"],
                 body.start - timedelta(minutes=1),
-                body.start + timedelta(minutes=1),
+                body.start + RECHECK_WINDOW,
             )
         )
     except CredentialRejected as exc:
@@ -345,8 +356,12 @@ def book(
             ),
         )
     except ProviderRejected as exc:
-        _finish(db, ctx, appointment_id, "failed", reason="provider_rejected")
-        raise ApiError(409, "slot_unavailable", SLOT_GONE) from exc
+        _finish(db, ctx, appointment_id, "failed", reason=f"provider_rejected:{exc.kind}"[:100])
+        if exc.kind.endswith(":invalid_phone"):
+            raise ApiError(422, "booking_rejected", PHONE_REFUSED) from exc
+        if exc.kind.endswith((":slot_taken", ":too_soon")) or exc.kind == "http_409":
+            raise ApiError(409, "slot_unavailable", SLOT_GONE) from exc
+        raise ApiError(422, "booking_rejected", REFUSED) from exc
     except CredentialRejected as exc:
         _finish(db, ctx, appointment_id, "failed", reason="credential_rejected")
         _report_rejected_key(db, ctx, kind["connection_id"])

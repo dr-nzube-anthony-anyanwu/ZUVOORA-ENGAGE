@@ -16,7 +16,14 @@ from typing import Literal, Protocol
 import psycopg
 
 AnswerSource = Literal[
-    "facts", "emergency", "retrieval_ai", "fallback", "handover", "budget_exhausted", "greeting"
+    "facts",
+    "emergency",
+    "retrieval_ai",
+    "fallback",
+    "handover",
+    "budget_exhausted",
+    "greeting",
+    "booking",
 ]
 
 
@@ -39,6 +46,7 @@ class Answer:
     text: str
     source: AnswerSource
     offer_handover: bool = False
+    offer_booking: bool = False  # open the widget's booking steps ("I want to book…")
     model: str | None = None
     safety: dict = field(default_factory=dict)
 

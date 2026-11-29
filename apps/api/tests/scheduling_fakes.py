@@ -68,10 +68,11 @@ class FakeProvider:
     def slots(self, event_type_id: str, start: datetime, end: datetime) -> list[Slot]:
         self._check("slots")
         taken = {b.start for b in self.world.bookings if b.status != "cancelled"}
+        # Strict, like a provider that lists only times whose WHOLE appointment fits the window.
         return [
             Slot(s, s + timedelta(minutes=45))
             for s in self.world.slot_starts
-            if start <= s <= end and s not in taken
+            if start <= s and s + timedelta(minutes=45) <= end and s not in taken
         ]
 
     def book(

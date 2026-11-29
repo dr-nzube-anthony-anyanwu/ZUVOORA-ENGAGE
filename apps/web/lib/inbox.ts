@@ -22,6 +22,7 @@ export const ANSWER_SOURCE: Record<string, string> = {
   budget_exhausted: "AI limit reached — offered the team",
   handover: "Handover confirmation",
   greeting: "Greeting",
+  booking: "Booking",
 };
 
 export const VIEWS = [

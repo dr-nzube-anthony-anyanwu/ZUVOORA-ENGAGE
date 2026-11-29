@@ -136,10 +136,12 @@
     addMessage("visitor", text);
     input.value = "";
     try {
-      const result = await post<{ reply: { content: string; offer_handover: boolean } }>(
+      const result = await post<{ reply: { content: string; offer_handover: boolean; offer_booking?: boolean } }>(
         "/api/v1/public/widget/messages", { token: await ensureSession(), text });
       addMessage("assistant", result.reply.content);
       if (result.reply.offer_handover) showHandover(false);
+      // "I want to book an appointment" opens the same steps as the button.
+      if (result.reply.offer_booking && booking.hidden) void openBooking();
     } catch (error) {
       addMessage("system", (error as Error).message);
     } finally {

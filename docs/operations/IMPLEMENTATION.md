@@ -437,10 +437,36 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - Probe on local GoTrue: a recovery session (aal1) of an MFA user is refused a password change with `insufficient_aal` ("AAL2 session is required…"). Enforcement is therefore server-side; the UI only routes the user through `/mfa`.
   - `safeNextPath` now also refuses control characters (browsers drop tabs/newlines, so `/	/evil.example` would become protocol-relative).
   - Playwright `account-recovery.spec.ts` 3/3 (reset email via local Mailpit → new password works, old refused, link single-use; MFA account must enter its code first; unknown address gets the same answer and no email).
-  - Cloud: the recovery template must be pushed to staging and production (ops work directories) with the v0.6.2 release.
+  - Commit `4e2a664`; CI green (quality-and-security-baseline, security-scans). Tag **`v0.6.2`** pushed on it (images workflow).
+  - **`v0.6.2` published** (images workflow success: build, Trivy scans, push):
+    - `ghcr.io/dr-nzube-anthony-anyanwu/zuvoora-engage-api@sha256:ed19252fb93b606e4e2afb55c7f3d093736db0db80bc3f3990ee5ccb6bef03fe`
+    - `ghcr.io/dr-nzube-anthony-anyanwu/zuvoora-engage-web-staging@sha256:29f0663ee29caf98d6e6c4b1bfbf8d04339c4f1e454aa3d8ae0f3251d5cc360a`
+    - `ghcr.io/dr-nzube-anthony-anyanwu/zuvoora-engage-web-production@sha256:0d245a53ac1323e51fbfa8d26da4175fe8aa6fc2848e7d7ea1440dccf93a684d`
+  - **Staging deployed `v0.6.2`** (founder, 2026-11-29: "Deployed staging"). Claude from outside: API ready 200, `/docs` 404, loader 200, `/forgot-password` behind Access (302), test website 200.
+  - **Staging Auth (2026-11-29):** recovery template pushed from `engage-staging-ops` (`config diff` reviewed first; only `auth.email.template.recovery` subject and content changed). The ops copy's pooler values were aligned with the live project (15 / 200) so the push could not change them.
+  - **Production Auth (2026-11-29, founder approved):** same change pushed from `engage-prod-ops` after `config diff` showed only the recovery subject/content (pooler values aligned with the live project first).
+  - Local full Playwright run on this machine: 18/23 with the new code; the 2 that still failed on a re-run (`clinic-admin` content publish, `widget-booking`) fail the same way on the previous code (stash test), so they are a local-environment issue; CI ran the full suite green.
 - **Staging test website:** `deploy/staging-sample-site/index.html` (noindex, made-up content, staging widget loader; the public widget key is filled in only in the local upload copy) for Cloudflare Pages at `staging-clinic-engage.zuvoora.com`. A synthetic price-list image for the live document-reading test is kept outside the repository.
 - **9.9 Cal.com connected (2026-11-29, founder):** staging demo clinic connected to the Cal.com test account; booking updates On; the webhook was created automatically in Cal.com at `https://staging-api-engage.zuvoora.com/api/v1/webhooks/calcom/<connection id>`.
 - **Forged webhooks refused (Claude, from outside, 2026-11-29):** to the real connection URL, a wrong `x-cal-signature-256` → 401 `invalid_webhook`; no signature → 401; an unknown connection id → 401 (same body, so no oracle); GET → 405. Genuine Cal.com deliveries are checked in 9.11 (R20).
+- **9.10 Test website (2026-11-29, founder):** Cloudflare Pages project `engage-staging-clinic` with custom domain `staging-clinic-engage.zuvoora.com`; the domain is **Verified** in the demo clinic. Claude checked from outside: page 200 with the widget loader, http → 301 https, widget frame `frame-ancestors https://staging-clinic-engage.zuvoora.com` only. (The founder's Chrome kept an old DNS answer for a while; Edge worked at once.)
+- **9.11 first booking attempt (2026-11-29, founder): failed.** The widget said "that time is no longer available"; nothing reached Cal.com and no email was sent. Two causes in our code could produce exactly this, and neither was caught because the tests use a fake Cal.com:
+  - The re-check before booking asked Cal.com for times between 1 minute before and 1 minute after the chosen start. The Cal.com docs do not say whether a listed time must fit **entirely** in the window. If it must, the re-check never found the slot.
+  - Every Cal.com refusal was reported as "time no longer available". Among them, Cal.com refuses a phone number that is not in `+<country>` form, such as `0803…`.
+  - **Fixes:**
+    - The re-check window now runs to the next day (`RECHECK_WINDOW`).
+    - A Cal.com 4xx is stored as a fixed, privacy-safe category, e.g. `provider_rejected:http_400:invalid_phone`. Cal.com's own text can quote the attendee, so it is never kept.
+    - Only real slot refusals say the time is gone. Others return `booking_rejected` with an honest message.
+    - Only international-format phone numbers are sent to Cal.com. A local number stays in Engage's own record.
+  - The fake provider is now strict, listing only times that fit wholly in the window. Mutation check: restoring the 1-minute window fails 3+ booking tests.
+- **Typed booking requests (founder request, 2026-11-29):** messages such as "I want to book an appointment" now open the booking steps.
+  - `app/services/answering/booking_intent.py` is deterministic: no model, no cost. It covers English and Pidgin phrasings.
+  - It runs **after** the emergency and medical-advice rules.
+  - "Do I need an appointment?", walk-in questions and cancel/reschedule requests are excluded.
+  - A request that also asks something (e.g. hours or price) gets that answer and the booking steps.
+  - Without online booking, the visitor is offered the clinic team.
+  - The reply carries `offer_booking`, and the widget opens the booking steps.
+  - Tests: API 628 passed, 4 skipped (live checks); ruff clean.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 

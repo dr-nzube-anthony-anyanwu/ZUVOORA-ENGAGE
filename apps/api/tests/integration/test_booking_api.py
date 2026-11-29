@@ -142,6 +142,11 @@ def test_a_taken_slot_is_caught_before_booking(client, world, chat, clinic, admi
     ("error", "status", "code"),
     [
         (ProviderRejected("http_409"), 409, "slot_unavailable"),
+        (ProviderRejected("http_400:slot_taken"), 409, "slot_unavailable"),
+        # Not "that time is no longer available": the time was fine, something else was refused.
+        (ProviderRejected("http_400:invalid_phone"), 422, "booking_rejected"),
+        (ProviderRejected("http_400:missing_field"), 422, "booking_rejected"),
+        (ProviderRejected("http_400"), 422, "booking_rejected"),
         (ProviderUnavailable("connect_error"), 503, "booking_unavailable"),
     ],
 )
@@ -156,6 +161,11 @@ def test_provider_refusal_or_outage_books_nothing(client, world, chat, clinic, a
     ).fetchone()
     assert row[1] == "failed"
     assert jobs(admin_db, row[0]) == set()  # no confirmation, no alert
+    if isinstance(error, ProviderRejected):  # the category is kept, so failures can be explained
+        reason = admin_db.execute(
+            "select failure_reason from public.appointments where id = %s", (row[0],)
+        ).fetchone()[0]
+        assert reason == f"provider_rejected:{error.kind}"
 
 
 def test_lost_response_is_never_reported_as_booked_and_is_reconciled(client, world, chat, clinic, admin_db):  # noqa: F811
@@ -231,3 +241,32 @@ def test_booking_limit_per_conversation(client, world, chat, clinic):  # noqa: F
     over = book(client, token, clinic["exam"], provider.slot_starts[3])
     assert over.status_code == 409
     assert over.json()["error"]["code"] == "booking_limit"
+
+
+# ----- "I want to book an appointment" typed into the chat ---------------------------------------
+def test_typed_booking_request_opens_the_booking_steps(client, world, chat, clinic):  # noqa: F811
+    from tests.integration.test_answering_api import ask
+
+    reply = ask(client, chat, world, "Hello, I want to book an appointment please")
+    assert reply["offer_booking"] is True and reply["source"] == "booking"
+    assert reply["offer_handover"] is False
+    # A booking request that also asks a question gets that answer as well as the steps.
+    mixed = ask(client, chat, world, "What are your opening hours? I'd like to book a visit.")
+    assert mixed["offer_booking"] is True and mixed["source"] == "facts"
+    # Questions about booking are answered normally.
+    assert ask(client, chat, world, "Do I need an appointment?")["offer_booking"] is False
+
+
+def test_typed_booking_request_when_booking_is_off_offers_the_team(client, world, chat):  # noqa: F811
+    from tests.integration.test_answering_api import ask
+
+    reply = ask(client, chat, world, "I want to book an appointment")
+    assert reply["offer_booking"] is False and reply["offer_handover"] is True
+    assert "isn't available" in reply["content"]
+
+
+def test_an_emergency_is_never_answered_with_a_booking_form(client, world, chat, clinic):  # noqa: F811
+    from tests.integration.test_answering_api import ask
+
+    reply = ask(client, chat, world, "I want to book an appointment, I suddenly can't see")
+    assert reply["source"] == "emergency" and reply["offer_booking"] is False

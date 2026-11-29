@@ -276,3 +276,66 @@ def test_find_booking_matches_our_reference_only():
     assert request.url.params["eventTypeId"] == "101"
     assert (found.provider_booking_id, found.status) == ("mine", "confirmed")
     assert calcom(handler).find_booking("missing", "101", datetime(2026, 12, 1, tzinfo=UTC), "a@b.c") is None
+
+
+@pytest.mark.parametrize(
+    ("body", "kind"),
+    [
+        (
+            {"status": "error", "error": {"message": "Invalid phone number +23480 for ada@x.com"}},
+            "http_400:invalid_phone",
+        ),
+        (
+            {
+                "status": "error",
+                "error": {
+                    "code": "BadRequestException",
+                    "message": "no_available_users_found_error",
+                },
+            },
+            "http_400:slot_taken",
+        ),
+        (
+            {"status": "error", "error": {"message": "Attempting to book a meeting in the past."}},
+            "http_400:too_soon",
+        ),
+        (
+            {"status": "error", "error": {"message": "responses - {location}error_required_field"}},
+            "http_400:missing_field",
+        ),
+        ({"message": "something new for ada@example.com"}, "http_400"),
+        ("not json", "http_400"),
+    ],
+)
+def test_refusals_keep_only_a_fixed_category(body, kind):
+    def handler(request):
+        if isinstance(body, str):
+            return httpx.Response(400, text=body)
+        return httpx.Response(400, json=body)
+
+    with pytest.raises(ProviderRejected) as info:
+        calcom(handler).book("101", datetime(2026, 12, 1, tzinfo=UTC), ATTENDEE, "r")
+    assert info.value.kind == kind
+    assert "ada" not in str(info.value) and "+234" not in str(info.value)
+
+
+@pytest.mark.parametrize(
+    ("phone", "sent"),
+    [
+        ("+234 803 123 4567", "+2348031234567"),
+        ("+44 (20) 7946-0958", "+442079460958"),
+        ("0803 123 4567", None),  # local format: Cal.com would refuse the whole booking
+        ("12345", None),
+        (None, None),
+    ],
+)
+def test_only_international_phone_numbers_are_sent(phone, sent):
+    seen = {}
+
+    def handler(request):
+        seen["body"] = json.loads(request.content)
+        return ok({"uid": "bk_1", "status": "accepted", "start": "2026-12-01T09:00:00Z"})
+
+    attendee = Attendee("Ada Test", "ada@example.com", "Africa/Lagos", phone)
+    calcom(handler).book("101", datetime(2026, 12, 1, 9, tzinfo=UTC), attendee, "r")
+    assert seen["body"]["attendee"].get("phoneNumber") == sent

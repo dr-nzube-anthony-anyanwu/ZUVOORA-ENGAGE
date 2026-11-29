@@ -54,6 +54,54 @@ def _iso(moment: datetime) -> str:
     return moment.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+# Cal.com's error text can quote the attendee (email, phone), so only a fixed category is kept.
+_REFUSALS = (
+    ("invalid_phone", re.compile(r"phone", re.IGNORECASE)),
+    (
+        "slot_taken",
+        re.compile(
+            r"no_available_users|not available|unavailable|already (has|have) a booking|"
+            r"already booked|booking limit|busy",
+            re.IGNORECASE,
+        ),
+    ),
+    ("too_soon", re.compile(r"past|minimum (booking )?notice|too (soon|late)", re.IGNORECASE)),
+    ("missing_field", re.compile(r"required|missing|bookingfields?|responses", re.IGNORECASE)),
+    ("invalid_time_zone", re.compile(r"time ?zone", re.IGNORECASE)),
+)
+
+
+def _refusal(response: httpx.Response) -> str:
+    """A privacy-safe category for a 4xx refusal, e.g. `http_400:invalid_phone`."""
+    try:
+        body = response.json()
+    except ValueError:
+        body = None
+    text = ""
+    if isinstance(body, dict):
+        error = body.get("error")
+        parts = [body.get("message"), error.get("message") if isinstance(error, dict) else error]
+        if isinstance(error, dict):
+            parts.append(error.get("code"))
+        text = " ".join(str(p) for p in parts if p)
+    for category, pattern in _REFUSALS:
+        if pattern.search(text):
+            return f"http_{response.status_code}:{category}"
+    return f"http_{response.status_code}"
+
+
+_E164 = re.compile(r"^\+[1-9][0-9]{6,14}$")
+
+
+def _e164(phone: str | None) -> str | None:
+    """Cal.com refuses the whole booking for a phone not in +<country><number> form, so a
+    local-format number (e.g. 0803…) is kept only in Engage's own record."""
+    if not phone:
+        return None
+    compact = re.sub(r"[\s().-]", "", phone)
+    return compact if _E164.match(compact) else None
+
+
 def _parse(value: str) -> datetime:
     return datetime.fromisoformat(value.replace("Z", "+00:00")).astimezone(UTC)
 
@@ -103,7 +151,7 @@ class CalcomProvider:
                 raise OutcomeUnknown(f"http_{response.status_code}")
             raise ProviderUnavailable(f"http_{response.status_code}")
         if response.status_code >= 400:
-            raise ProviderRejected(f"http_{response.status_code}")
+            raise ProviderRejected(_refusal(response))
         try:
             body = response.json()
         except ValueError as exc:
@@ -192,8 +240,9 @@ class CalcomProvider:
             "email": attendee.email,
             "timeZone": attendee.time_zone,
         }
-        if attendee.phone:
-            person["phoneNumber"] = attendee.phone
+        phone = _e164(attendee.phone)
+        if phone:
+            person["phoneNumber"] = phone
         data = self._request(
             "POST",
             "/v2/bookings",

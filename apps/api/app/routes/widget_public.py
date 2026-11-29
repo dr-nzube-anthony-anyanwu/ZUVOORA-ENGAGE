@@ -29,7 +29,7 @@ from app.db import Database
 from app.deps import get_db
 from app.errors import ApiError, log_security_event
 from app.schemas import StrictModel
-from app.services import entitlements
+from app.services.answering import booking_intent
 from app.services.answering.pipeline import FactsFirstResponder
 from app.services.assistant import (
     Answer,
@@ -196,14 +196,7 @@ def frame_config(
         log_security_event(request, "widget_frame_refused", host=host)
         raise ApiError(403, "widget_unavailable", "This chat is not available on this website.")
     with db.widget_transaction(clinic["tenant_id"]) as conn:
-        booking = conn.execute(
-            "select exists (select 1 from public.appointment_types) as ok"
-        ).fetchone()["ok"]
-        booking = (
-            booking
-            and entitlements.widget_has(conn, "booking")
-            and not entitlements.widget_quota_reached(conn, "bookings")
-        )
+        booking = booking_intent.booking_available(conn)
     return FrameConfigOut(
         ticket=tokens.issue_ticket(body.key, host),
         clinic=clinic["display_name"],
@@ -233,6 +226,7 @@ class ReplyOut(BaseModel):
     content: str
     source: str
     offer_handover: bool
+    offer_booking: bool = False
 
 
 class MessageOut(BaseModel):
@@ -406,7 +400,10 @@ def send_message(
             ) from exc
     return MessageOut(
         reply=ReplyOut(
-            content=answer.text, source=answer.source, offer_handover=answer.offer_handover
+            content=answer.text,
+            source=answer.source,
+            offer_handover=answer.offer_handover,
+            offer_booking=answer.offer_booking,
         ),
         conversation_status=conversation["status"],
     )

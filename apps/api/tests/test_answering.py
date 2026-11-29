@@ -217,3 +217,58 @@ def test_chunks_respect_size_and_keep_all_text():
 )
 def test_query_terms_are_plain_words_only(question, terms):
     assert query_terms(question) == terms
+
+
+# ----- booking requests typed into the chat ------------------------------------------------------
+@pytest.mark.parametrize(
+    "text",
+    [
+        "I want to book an appointment",
+        "i want to book",
+        "Can I book an eye test for my son?",
+        "How do I book?",
+        "please book me in for tomorrow",
+        "I'd like to make an appointment",
+        "I need an appointment",
+        "We would like to come in next week",
+        "I need to see the optometrist",
+        "I wan book appointment",
+        "Do you have any appointments available on Friday?",
+        "Book appointment",
+        "booking",
+        "Schedule a consultation please",
+    ],
+)
+def test_booking_requests_are_recognised(text):
+    from app.services.answering.booking_intent import wants_to_book
+
+    assert wants_to_book(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Do I need an appointment?",
+        "Do I need to book before coming?",
+        "Is booking required for an eye test?",
+        "Can I walk in without an appointment?",
+        "I want to cancel my appointment",
+        "Can I reschedule my booking?",
+        "I booked yesterday, what should I bring?",
+        "Do you do children's eye tests?",
+        "What are your opening hours?",
+        "How much is an eye examination?",
+    ],
+)
+def test_other_messages_are_not_booking_requests(text):
+    from app.services.answering.booking_intent import wants_to_book
+
+    assert not wants_to_book(text)
+
+
+def test_booking_request_with_another_question_still_gets_that_answer():
+    from app.services.answering.booking_intent import asks_something_else
+
+    assert asks_something_else("When do you open? I want to book.")
+    assert asks_something_else("How much is it to book an eye test?")
+    assert not asks_something_else("I want to book an appointment for tomorrow")

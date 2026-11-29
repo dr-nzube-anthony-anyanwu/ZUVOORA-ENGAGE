@@ -1,13 +1,15 @@
 """The answering pipeline (Phase 3c): free, deterministic steps first.
 
-Order: emergency → medical-advice refusal → structured facts → strong FAQ match → AI grounded in
-the retrieved passages (3d; only when configured, passages exist and budgets allow) → honest
-fallback with a handover offer. Everything reads only the widget tenant's PUBLISHED content
-through the widget-role transaction.
+Order: emergency → medical-advice refusal → booking request ("I want to book…" opens the booking
+steps) → structured facts → strong FAQ match → AI grounded in the retrieved passages (3d; only
+when configured, passages exist and budgets allow) → honest fallback with a handover offer. A
+booking request that also asks something else gets the normal answer AND the booking steps.
+Everything reads only the widget tenant's PUBLISHED content through the widget-role transaction.
 """
 
 from __future__ import annotations
 
+import dataclasses
 from collections.abc import Callable
 from datetime import UTC, datetime
 
@@ -15,9 +17,9 @@ import psycopg
 
 from app.services import entitlements
 from app.services.ai.answerer import AiAnswerer, ClinicContext
+from app.services.answering import booking_intent, retrieval, safety
 from app.services.answering import facts as facts_mod
-from app.services.answering import retrieval, safety
-from app.services.assistant import FALLBACK, Answer, AnswerContext, PendingAnswer
+from app.services.assistant import FALLBACK, Answer, AnswerContext, Completed, PendingAnswer
 
 __all__ = ["FALLBACK", "FAQ_MIN_COVERAGE", "FactsFirstResponder"]
 
@@ -57,6 +59,34 @@ class FactsFirstResponder:
                 safety={"rule": "medical_advice_refused"},
             )
 
+        if not booking_intent.wants_to_book(question):
+            return self._answer(conn, context, clinic, facts)
+        available = booking_intent.booking_available(conn)
+        if not booking_intent.asks_something_else(question):
+            if available:
+                return Answer(
+                    text=booking_intent.booking_reply(clinic),
+                    source="booking",
+                    offer_booking=True,
+                    safety={"rule": "booking_request"},
+                )
+            return Answer(
+                text=booking_intent.no_booking_reply(clinic, facts.phone),
+                source="booking",
+                offer_handover=True,
+                safety={"rule": "booking_unavailable"},
+            )
+        result = self._answer(conn, context, clinic, facts)
+        return _with_booking(result) if available else result
+
+    def _answer(
+        self,
+        conn: psycopg.Connection,
+        context: AnswerContext,
+        clinic: str,
+        facts: facts_mod.ClinicFacts,
+    ) -> Answer | PendingAnswer:
+        question = context.question
         reply, found = facts_mod.answer_from_facts(facts, question, self._clock())
         if reply is not None:
             missing = reply.startswith("I'm sorry")
@@ -91,3 +121,18 @@ class FactsFirstResponder:
             offer_handover=True,
             safety={"passages": len(passages)},
         )
+
+
+def _with_booking(result: Answer | PendingAnswer) -> Answer | PendingAnswer:
+    """Also open the booking steps (a safety answer never reaches here)."""
+    if isinstance(result, Answer):
+        return dataclasses.replace(result, offer_booking=True)
+
+    def complete() -> Completed:
+        done = result.complete()
+        if done.answer.source == "emergency":  # the AI guard turned it into an emergency reply
+            return done
+        answer = dataclasses.replace(done.answer, offer_booking=True)
+        return dataclasses.replace(done, answer=answer)
+
+    return PendingAnswer(complete)
