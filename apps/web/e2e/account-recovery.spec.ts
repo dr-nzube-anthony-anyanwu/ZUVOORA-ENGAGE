@@ -91,7 +91,8 @@ test("a forgotten password is reset by email link; the old password stops workin
   // The link works only once.
   await page.context().clearCookies();
   await page.goto(link);
-  await page.waitForURL("**/login");
+  await page.waitForURL((url) => url.pathname === "/login" && url.searchParams.get("link") === "invalid");
+  await expect(page.getByText("That email link has expired or was already used.")).toBeVisible();
 });
 
 test("with two-factor login, the code is required before the new password is saved", async ({ page }) => {

@@ -35,12 +35,26 @@ export async function proxy(request: NextRequest) {
 
   const path = request.nextUrl.pathname;
   if (!signedIn && PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) {
-    const url = request.nextUrl.clone();
-    url.pathname = "/login";
-    url.search = "";
-    return NextResponse.redirect(url);
+    return NextResponse.redirect(publicUrl(request, "/login"));
   }
   return response;
+}
+
+/**
+ * An absolute URL on the address the visitor actually used. Behind Caddy, `request.nextUrl` carries
+ * the server's own bind address (e.g. 0.0.0.0:3073), which a browser cannot reach. Caddy passes
+ * the original Host (only our configured site names reach the web container) and sets
+ * X-Forwarded-Proto; both are format-checked, with nextUrl as the fallback (local development).
+ */
+function publicUrl(request: NextRequest, path: string): URL {
+  const host = request.headers.get("host");
+  const forwarded = request.headers.get("x-forwarded-proto");
+  const proto = forwarded === "https" || forwarded === "http" ? forwarded : request.nextUrl.protocol.slice(0, -1);
+  if (host && /^[a-z0-9.-]+(:[0-9]{1,5})?$/i.test(host)) return new URL(path, `${proto}://${host}`);
+  const url = request.nextUrl.clone();
+  url.pathname = path;
+  url.search = "";
+  return url;
 }
 
 export const config = {

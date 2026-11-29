@@ -1176,6 +1176,12 @@ with a badge asking you to check every word. Compare it with the picture, then t
 it was correct. Do not approve it yet.
 
 #### 9.13 — Staff invitation and "Forgot your password?" (10 min, after Claude deploys v0.6.2)
+> **Staging only:** the whole staging dashboard sits behind Cloudflare Access (only allow-listed
+> emails get in). Before inviting an address, add it in Cloudflare **Zero Trust → Access →
+> Applications → the staging dashboard app → Policies → Include → Emails**, and make sure
+> **Login methods → One-time PIN** is ticked. Otherwise the invitation link stops at a Cloudflare
+> sign-in page. Production has no such lock: real staff go straight to "Set your password".
+
 1. Dashboard → **Team → Invite someone**: email = your Gmail with `+reception` added before the
    `@` (for example `yourname+reception@gmail.com`; it still arrives in your normal inbox), role
    **Receptionist** → **Send invitation**.

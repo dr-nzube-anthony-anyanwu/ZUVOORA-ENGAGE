@@ -467,6 +467,26 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - Without online booking, the visitor is offered the clinic team.
   - The reply carries `offer_booking`, and the widget opens the booking steps.
   - Tests: API 628 passed, 4 skipped (live checks); ruff clean.
+  - Commit `73b7137`; CI green (quality-and-security-baseline, security-scans). Tag **`v0.6.3`**; images workflow success. Digests:
+    - `zuvoora-engage-api@sha256:e42acd796fdbce06ff4e46751b8d06a67ae12b5623de54d198b98ccd52732dc4`
+    - `zuvoora-engage-web-staging@sha256:4beac279a95821ddbacc595c92049da33aa75bacc9f6ac0c3052c9f97e62e10d`
+    - `zuvoora-engage-web-production@sha256:e73de23fa93224e085c815414fd0c95edc427cb3b409ed213b1ab82642cba480`
+- **Staging deployed `v0.6.3`** (founder, 2026-11-29: all four containers healthy, smoke checks passed, "Deployed staging"). Claude from outside: API ready 200, `/docs` 404, test website 200, served widget frame script contains `offer_booking`.
+- **9.11 passed (founder, 2026-11-29):** chat answers from published content; typed booking request opens the booking steps; booking confirmed in Cal.com with email; reschedule and cancel in Cal.com reached Engage through the genuine signed webhooks (R20 verified on staging).
+- **9.12 passed (founder, 2026-11-29):** the synthetic price-list image uploaded on staging was read by the live vision model; the text matched the picture word for word and was marked "Read by AI", awaiting review (not approved).
+- **9.13 finding (founder, 2026-11-29): invitation link led to `https://0.0.0.0:3073/login` (ERR_ADDRESS_INVALID).**
+  - Cause: behind Caddy, the standalone Next server's `request.url` / `nextUrl` carry its own bind address. Three redirects were built from it:
+    - `/auth/confirm` (invitation and reset links);
+    - `/auth/signout`;
+    - the proxy's "sign in first" redirect.
+  - Locally and in e2e the bind address is the public one, so tests never saw it. Reproduced with a production build served on `0.0.0.0` with a proxy-style Host header.
+  - Fixes:
+    - `/auth/confirm` and sign-out send a relative `Location` (`lib/redirect.ts`).
+    - The proxy redirect (Next requires an absolute URL there) is built from the original Host, format-checked, plus `X-Forwarded-Proto`. Only our configured site names reach the web container.
+    - An expired or used link lands on `/login?link=invalid` with an explanation.
+  - Verified on the `0.0.0.0` build: confirm → `/login?link=invalid`; sign-out → `/login`; `/dashboard` and `/account/*` → `https://staging-engage.zuvoora.com/login`; a malformed Host falls back to a relative `/login`.
+  - e2e passed: account-recovery (now also asserts the used-link message), dashboard-a11y and plans (invitation path), 6 of 6; ESLint and tsc clean.
+  - Also: on staging, an invited address must first be on the Cloudflare Access allow-list (guide 9.13 note). Production has no Access on the dashboard.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 

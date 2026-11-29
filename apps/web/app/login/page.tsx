@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, type FormEvent } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
 import { createClient } from "@/lib/supabase/client";
 
@@ -39,6 +39,9 @@ export default function LoginPage() {
       asideTitle="Welcome back to better patient conversations."
       asideText="Answer enquiries, follow up call-back requests and keep your clinic's information up to date — all in one place."
     >
+      <Suspense fallback={null}>
+        <LinkNotice />
+      </Suspense>
       <form onSubmit={onSubmit} className="form">
         <label>
           Email
@@ -59,5 +62,17 @@ export default function LoginPage() {
         <Link href="/request-demo">Request a demo</Link>.
       </p>
     </AuthShell>
+  );
+}
+
+/** Shown when /auth/confirm sends someone back because an email link expired or was used. */
+function LinkNotice() {
+  if (useSearchParams().get("link") !== "invalid") return null;
+  return (
+    <p role="status" className="notice-inline">
+      That email link has expired or was already used. Use{" "}
+      <Link href="/forgot-password">Forgot your password?</Link> for a new link, or ask your clinic
+      to send a new invitation.
+    </p>
   );
 }

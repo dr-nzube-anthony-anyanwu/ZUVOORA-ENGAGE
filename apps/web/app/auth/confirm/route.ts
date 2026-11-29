@@ -1,6 +1,7 @@
 import type { EmailOtpType } from "@supabase/supabase-js";
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 import { safeNextPath } from "@/lib/env";
+import { redirectTo } from "@/lib/redirect";
 import { createClient } from "@/lib/supabase/server";
 
 const ALLOWED_TYPES: ReadonlySet<EmailOtpType> = new Set(["invite", "recovery", "email_change"]);
@@ -12,11 +13,12 @@ export async function GET(request: NextRequest) {
   const type = searchParams.get("type") as EmailOtpType | null;
   const next = safeNextPath(searchParams.get("next"), "/account/set-password");
 
-  const failure = new URL("/login", request.url);
+  // Relative redirects: request.url holds the server's bind address behind the proxy.
+  const failure = "/login?link=invalid";
   if (!tokenHash || !type || !ALLOWED_TYPES.has(type)) {
-    return NextResponse.redirect(failure);
+    return redirectTo(failure);
   }
   const supabase = await createClient();
   const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-  return NextResponse.redirect(error ? failure : new URL(next, request.url));
+  return redirectTo(error ? failure : next);
 }
