@@ -4,6 +4,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type FormEvent } from "react";
 import { AuthShell } from "@/components/AuthShell";
+import { safeNextPath } from "@/lib/env";
 import { createClient } from "@/lib/supabase/client";
 
 type Enrolment = { factorId: string; qrCode: string; secret: string };
@@ -58,7 +59,8 @@ export default function MfaPage() {
       setBusy(false);
       return;
     }
-    router.replace("/dashboard");
+    // Only same-site paths (safeNextPath): e.g. back to /account/set-password after a reset link.
+    router.replace(safeNextPath(new URLSearchParams(window.location.search).get("next")));
     router.refresh();
   }
 

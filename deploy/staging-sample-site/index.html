@@ -1,0 +1,44 @@
+<!doctype html>
+<!--
+  Phase 6F: a TEST clinic website for STAGING only, hosted on Cloudflare Pages at
+  staging-clinic-engage.zuvoora.com. It embeds the staging chat widget exactly as a clinic would.
+  The widget key is PUBLIC by design (it is in every clinic's page source); paste it in place of
+  REPLACE_WIDGET_KEY from the dashboard's "Chat widget" page. Made-up content only. Not indexed.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>Test Eye Clinic: staging test website</title>
+<style>
+  body { margin: 0; font: 17px/1.6 Georgia, "Times New Roman", serif; color: #2b2b2b; background: #fbfaf7; }
+  header { background: #3b2f63; color: #fff; padding: 18px 6vw; }
+  header strong { font-size: 22px; letter-spacing: .02em; }
+  .hero { padding: 64px 6vw 48px; background: linear-gradient(180deg, #efeaff, #fbfaf7); }
+  .hero h1 { font-size: clamp(30px, 6vw, 44px); margin: 0 0 12px; color: #3b2f63; }
+  .hero p { max-width: 620px; }
+  main { padding: 24px 6vw 140px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
+  .card { background: #fff; border: 1px solid #e6e1f5; border-radius: 10px; padding: 20px; }
+  .card h2 { font-size: 20px; margin: 0 0 8px; color: #3b2f63; }
+  .note { position: fixed; left: 16px; bottom: 16px; background: #fff8e1; border: 1px solid #f0d9a8; border-radius: 8px; padding: 8px 12px; font: 13px Arial, sans-serif; max-width: 320px; }
+</style>
+</head>
+<body>
+<header><strong>Test Eye Clinic</strong></header>
+<section class="hero">
+  <h1>Staging test website</h1>
+  <p>This page exists only to test ZUVOORA Engage before launch. The chat button at the bottom
+  right is the staging chat assistant. Everything here is made up: please do not enter real
+  health or personal information.</p>
+</section>
+<main>
+  <div class="card"><h2>Eye examinations</h2><p>Made-up service for testing.</p></div>
+  <div class="card"><h2>Contact lenses</h2><p>Made-up service for testing.</p></div>
+  <div class="card"><h2>Children's eye care</h2><p>Made-up service for testing.</p></div>
+</main>
+<p class="note">Test website for ZUVOORA Engage staging. Not a real clinic.</p>
+<script src="https://staging-api-engage.zuvoora.com/widget/v1/loader.js" data-engage-key="REPLACE_WIDGET_KEY" async></script>
+</body>
+</html>

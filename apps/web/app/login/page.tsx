@@ -52,6 +52,9 @@ export default function LoginPage() {
         <button type="submit" disabled={busy}>{busy ? "Signing in…" : "Sign in"}</button>
       </form>
       <p className="auth-note">
+        <Link href="/forgot-password">Forgot your password?</Link>
+      </p>
+      <p className="auth-note">
         Accounts are created by invitation from your clinic or ZubeVision. New to Engage?{" "}
         <Link href="/request-demo">Request a demo</Link>.
       </p>

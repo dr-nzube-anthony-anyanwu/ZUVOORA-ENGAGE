@@ -432,7 +432,17 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
 
 **6E complete (2026-11-28).** Staging runs release `v0.6.1` on the VPS behind Cloudflare, Caddy and Access; health, widget loader, hidden docs, worker heartbeat, email and upload scanning verified.
 
-**Next step: 6F (live integrations on staging):** Resend delivery events, Cal.com and Calendly webhooks against the staging API, the live AI evaluation within the OpenRouter limits, and the password recovery template (known issue).
+**6F progress (2026-11-28):**
+- **Password recovery (fixes the known issue):** `/forgot-password` page (same answer for known and unknown addresses; 429 shown as "wait"), "Forgot your password?" link on `/login`, `supabase/templates/recovery.html` (token-hash link to `/auth/confirm?type=recovery&next=/account/set-password`, registered in `config.toml`), `/account/set-password` sends accounts with two-factor login to `/mfa?next=/account/set-password` first, and `/mfa` returns to a same-site `next`.
+  - Probe on local GoTrue: a recovery session (aal1) of an MFA user is refused a password change with `insufficient_aal` ("AAL2 session is required…"). Enforcement is therefore server-side; the UI only routes the user through `/mfa`.
+  - `safeNextPath` now also refuses control characters (browsers drop tabs/newlines, so `/	/evil.example` would become protocol-relative).
+  - Playwright `account-recovery.spec.ts` 3/3 (reset email via local Mailpit → new password works, old refused, link single-use; MFA account must enter its code first; unknown address gets the same answer and no email).
+  - Cloud: the recovery template must be pushed to staging and production (ops work directories) with the v0.6.2 release.
+- **Staging test website:** `deploy/staging-sample-site/index.html` (noindex, made-up content, staging widget loader; the public widget key is filled in only in the local upload copy) for Cloudflare Pages at `staging-clinic-engage.zuvoora.com`. A synthetic price-list image for the live document-reading test is kept outside the repository.
+- **9.9 Cal.com connected (2026-11-29, founder):** staging demo clinic connected to the Cal.com test account; booking updates On; the webhook was created automatically in Cal.com at `https://staging-api-engage.zuvoora.com/api/v1/webhooks/calcom/<connection id>`.
+- **Forged webhooks refused (Claude, from outside, 2026-11-29):** to the real connection URL, a wrong `x-cal-signature-256` → 401 `invalid_webhook`; no signature → 401; an unknown connection id → 401 (same body, so no oracle); GET → 405. Genuine Cal.com deliveries are checked in 9.11 (R20).
+- **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
+- **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 
 Environments and deployment
 - [ ] Separate staging and production (the existing cloud Supabase project becomes staging; a new production project).

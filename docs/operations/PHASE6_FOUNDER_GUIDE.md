@@ -45,7 +45,11 @@ accounts, your money or your secrets.
 
 | # | Task | Time | Where in this guide |
 |---|---|---|---|
-| — | **Stage 6E is complete.** Next: stage 6F, connecting email events, calendars and the AI on the practice copy. Claude prepares it, then guides you. | | |
+| 1 | **9.9** Connect the Cal.com test calendar on the practice copy | 10 min | Part 9, step 9.9 |
+| 2 | **9.10** Put the test clinic website online (Cloudflare Pages) | 15 min | Part 9, step 9.10 |
+| 3 | **9.11** Chat, book, move and cancel | 15 min | Part 9, step 9.11 |
+| 4 | **9.12** AI reads a picture | 5 min | Part 9, step 9.12 |
+| 5 | **9.13** Staff invitation and "Forgot your password?" (after Claude deploys v0.6.2) | 10 min | Part 9, step 9.13 |
 
 **Later (Claude will tell you when):** official email addresses (6.2b, optional), making the
 GitHub images public (6.8b), putting secrets on the server (Part 7), web addresses and the
@@ -1102,6 +1106,86 @@ Made-up details only. This checks that the server can send email and scan upload
    scanner first; if the scanner were down, the upload would be refused.)
 
 Tell Claude what happened in A and B. Screenshots are fine; hide your email address.
+
+---
+
+### Stage 6F: connect the real services on the practice copy
+
+**The idea:** so far the practice copy has only talked to the database and sent one email. Now we
+plug in the real outside services, one at a time, and watch each one work:
+- **Cal.com** (the booking calendar),
+- a **test clinic website** with the chat button on it,
+- the **AI** (chat answers and reading a picture of a price list),
+- **staff invitations** and **"Forgot your password?"** emails.
+
+Made-up details only, everywhere. Do the steps in order and tell Claude after each one.
+
+#### 9.9 — Connect the Cal.com test calendar (10 min)
+1. Log in to your **Cal.com test account** (from 6.7).
+2. Make sure it has an event type, for example **"Eye exam"**, 30 minutes, with some free times
+   in the next few days (Cal.com → **Event types**; **Availability** sets the hours).
+3. Make an API key: Cal.com → **Settings → Developer → API keys** (older layout: **Settings →
+   Security**) → **New** → name `engage-staging` → create. Copy it (it starts `cal_`) into
+   Bitwarden as "Cal.com staging API key". **Do not paste it here.**
+4. Practice dashboard (private window) → **ZUVOORA Demo Eye Clinic → Scheduling**:
+   - **Scheduling service:** Cal.com; **API key:** paste from Bitwarden → **Connect**. You see
+     **Connected**.
+   - **Set up booking updates** → the badge turns **On**. (This makes Cal.com tell Engage
+     whenever a booking is moved or cancelled.)
+   - Under **Appointment types patients can book**, tick your event type, give it the name
+     patients see (for example "Comprehensive eye examination") → **Save appointment types**.
+5. Check in Cal.com: **Settings → Developer → Webhooks**: there is now one webhook whose address
+   starts `https://staging-api-engage.zuvoora.com/api/v1/webhooks/calcom/`. Copy that **address**
+   and send it to Claude (it contains no secret). Claude uses it to prove that fake messages are
+   refused.
+
+#### 9.10 — Put the test clinic website online (15 min)
+Claude has prepared the page in `D:\technologies\engage-staging-site` (it contains no secrets).
+1. Practice dashboard → **Chat widget**. In the grey box you see a line with
+   `data-engage-key="…"`. Send Claude the 32-letter key between the quotes (it is public: every
+   clinic's website shows it). Claude puts it into the page. Then, if the status says off, click
+   **Turn chat on**.
+2. Cloudflare → **Workers & Pages → Create → Pages → Upload assets** (direct upload) → project
+   name `engage-staging-clinic` → **Create project** → upload the folder
+   `D:\technologies\engage-staging-site` → **Deploy site**.
+3. In the new project → **Custom domains → Set up a custom domain** →
+   `staging-clinic-engage.zuvoora.com` → **Activate domain**. Cloudflare adds the DNS record for
+   you. Wait until it says **Active** (a few minutes).
+4. Practice dashboard → **Website domains → Add a domain** → `staging-clinic-engage.zuvoora.com`
+   → **Add domain**. Engage shows a **TXT record** (a name and a value).
+5. Cloudflare → `zuvoora.com` → **DNS → Records → Add record**: Type **TXT**, Name and Content
+   exactly as Engage shows them → **Save**.
+6. Back in the dashboard → **Verify**. It turns **Verified** (if not, wait 5 minutes and try again).
+
+#### 9.11 — Talk to the chat, book, move and cancel (15 min)
+1. Normal window → `https://staging-clinic-engage.zuvoora.com` → click the chat button.
+2. Ask two questions, for example "What are your opening hours?" and "Do you do children's eye
+   tests?". Tell Claude roughly what it answered.
+3. Ask to **book an appointment**. Pick a time, and give a made-up name with **your Gmail**
+   (the practice copy may email only you).
+4. Check: a booking confirmation in your Gmail; the booking in **Cal.com → Bookings**; and in the
+   dashboard → **Appointments** it shows **Confirmed**.
+5. In **Cal.com**, **reschedule** that booking to another time. The dashboard shows it as
+   **Moved**, with the new booking.
+6. In **Cal.com**, **cancel** the new booking. The dashboard shows **Cancelled**.
+
+#### 9.12 — AI reads a picture (5 min)
+Dashboard → **Documents** → upload `D:\technologies\engage-staging-test-files\test-price-list.png`
+(a made-up price list Claude drew). After a few seconds the document shows text **read by AI**
+with a badge asking you to check every word. Compare it with the picture, then tell Claude whether
+it was correct. Do not approve it yet.
+
+#### 9.13 — Staff invitation and "Forgot your password?" (10 min, after Claude deploys v0.6.2)
+1. Dashboard → **Team → Invite someone**: email = your Gmail with `+reception` added before the
+   `@` (for example `yourname+reception@gmail.com`; it still arrives in your normal inbox), role
+   **Receptionist** → **Send invitation**.
+2. Open the email "You have been invited to ZUVOORA Engage" in an **Edge** window → set a
+   password (save it in Bitwarden as "Engage STAGING receptionist") → you see the clinic.
+3. Sign out. On the sign-in page click **Forgot your password?**, enter that same `+reception`
+   address → an email "Reset your ZUVOORA Engage password" arrives → open the link → choose a
+   new password → you are signed in. Update Bitwarden.
+
+Tell Claude the result of each step (screenshots welcome; hide email addresses).
 
 ---
 

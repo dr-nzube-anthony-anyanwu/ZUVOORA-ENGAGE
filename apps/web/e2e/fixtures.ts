@@ -45,7 +45,7 @@ export function localStack(): Stack {
   return stack;
 }
 
-async function createUser(stack: Stack, label: string, runId: string): Promise<E2EUser> {
+export async function createUser(stack: Stack, label: string, runId: string): Promise<E2EUser> {
   const email = `e2e.${label}.${runId}@example.com`;
   const password = `${randomBytes(18).toString("base64url")}aA1`;
   const response = await fetch(`${stack.API_URL}/auth/v1/admin/users`, {
@@ -76,7 +76,7 @@ export function totp(secret: string, at: number = Date.now()): string {
 }
 
 /** Enrol and verify a TOTP factor through Supabase Auth's API; returns the secret. */
-async function enrolTotp(stack: Stack, user: E2EUser): Promise<string> {
+export async function enrolTotp(stack: Stack, user: E2EUser): Promise<string> {
   const auth = { apikey: stack.SECRET_KEY, "Content-Type": "application/json" };
   const session = await fetch(`${stack.API_URL}/auth/v1/token?grant_type=password`, {
     method: "POST", headers: auth, body: JSON.stringify({ email: user.email, password: user.password }),
