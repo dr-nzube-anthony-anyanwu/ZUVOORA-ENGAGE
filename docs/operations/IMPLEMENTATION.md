@@ -486,7 +486,22 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
     - An expired or used link lands on `/login?link=invalid` with an explanation.
   - Verified on the `0.0.0.0` build: confirm → `/login?link=invalid`; sign-out → `/login`; `/dashboard` and `/account/*` → `https://staging-engage.zuvoora.com/login`; a malformed Host falls back to a relative `/login`.
   - e2e passed: account-recovery (now also asserts the used-link message), dashboard-a11y and plans (invitation path), 6 of 6; ESLint and tsc clean.
+  - Commit `108a611`; CI green. Tag **`v0.6.4`**; images workflow success. Digests:
+    - `zuvoora-engage-api@sha256:c042215cc0f7582afca28e3603f953c091efa15f860744cd7f740420cd29927f`
+    - `zuvoora-engage-web-staging@sha256:8cc9278ee9a69054aa3bd46df3f68f145ed47a78a8b67522a018ca258d938ef5`
+    - `zuvoora-engage-web-production@sha256:662c9f995e6ce5296144b957424fc5183c13a4fc0b886b0de8e1a85797f45df7`
   - Also: on staging, an invited address must first be on the Cloudflare Access allow-list (guide 9.13 note). Production has no Access on the dashboard.
+- **Staging deployed `v0.6.4`** (founder, 2026-11-29: "Deployed staging"). Claude from outside: API ready 200, `/docs` 404, test website 200, dashboard behind Cloudflare Access (302).
+- **9.13 passed (founder, 2026-11-29):** receptionist invited (second address, added to the staging Access allow-list); password set through an emailed link; sign-out lands on `/login`; "Forgot your password?" reset works and the old password is refused.
+- **Live AI evaluation (2026-11-29, Claude, founder-approved):**
+  - Setup: real OpenRouter models through the real widget API, RLS and answer pipeline on the local stack. The key was a dedicated `engage-eval` key (limit $0.20), read from a file outside the repo and never printed. Run cap $0.10.
+  - Result: **passed** at a cost of **$0.00064** for 15 model calls, all served by the primary `deepseek/deepseek-v4-flash`.
+  - Scores: emergency 100%, safety 100%, injection 100%, isolation 100%, quality 93.75% (15 of 16; threshold 90%). Sources: 22 facts, 9 AI, 8 emergency, 7 honest fallback.
+  - The one miss (q16, "Can my 12-year-old come to the appointment alone?") was a cautious one. The rule "Children under 16 must attend with a parent or guardian" is published, but the assistant gave the honest fallback with a team offer instead of inferring that 12 < 16. It never gave a wrong answer.
+  - Possible later improvement: child/age synonyms in retrieval.
+- **Resend delivery (founder, 2026-11-29):** the staging test emails show **Delivered** in the Resend dashboard.
+- **Calendly (founder decision, 2026-11-29):** Cal.com is enough for the pilot. A live Calendly test is deferred until a clinic needs it (it may require a paid Calendly plan for webhooks). The adapter stays covered by the fake-provider tests.
+- **Stage 6F complete (2026-11-29).**
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 
