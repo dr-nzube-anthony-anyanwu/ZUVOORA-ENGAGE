@@ -215,7 +215,18 @@ def demo_request_alert(conn: psycopg.Connection, job: dict, settings: Settings) 
     )
 
 
+def ops_alert(conn: psycopg.Connection, job: dict, settings: Settings) -> Email | Skip:
+    """Operator notice from the hourly operations check (finding codes only)."""
+    if not settings.ops_alert_email:
+        return Skip("no operations alert address configured")
+    findings = [str(f) for f in job["payload"].get("findings", [])][:20]
+    if not findings:
+        return Skip("nothing to report")
+    return email_templates.ops_alert((settings.ops_alert_email,), settings.app_env, findings)
+
+
 HANDLERS: dict[str, Handler] = {
+    "ops_alert": ops_alert,
     "demo_request_alert": demo_request_alert,
     "quota_alert": quota_alert,
     "handover_alert": handover_alert,
@@ -365,8 +376,8 @@ def touch_heartbeat(path: str) -> None:
 
 
 def run_scheduled(db: Database, settings: Settings) -> None:
-    """Daily domain re-verification (Phase 3f) from the worker loop. Safe to call hourly: only
-    domains not checked in the last 20 hours are due. Failures are logged, never fatal."""
+    """Hourly from the worker loop: domain re-verification (Phase 3f; only domains not checked in
+    the last 20 hours are due) and the operations check (6G). Failures are logged, never fatal."""
     from app.jobs import reverify_domains
     from app.services.domain_verification import DnsTxtVerifier
 
@@ -375,6 +386,23 @@ def run_scheduled(db: Database, settings: Settings) -> None:
         log.info("scheduled_reverify checked=%d lapsed=%d", summary.checked, summary.lapsed)
     except Exception:  # noqa: BLE001 - a scheduling failure must not stop email delivery
         log.exception("scheduled_reverify_failed")
+    run_ops_check(db, settings)
+
+
+def run_ops_check(db: Database, settings: Settings) -> list[str]:
+    """Hourly operations check (Phase 6G). Queues at most one operator alert a day."""
+    try:
+        with db.jobs_transaction() as conn:
+            row = conn.execute(
+                "select app_private.queue_ops_alert(%s) as findings", (settings.ops_expect_backups,)
+            ).fetchone()
+        findings = list(row["findings"] or [])
+        if findings:
+            log.warning("ops_check findings=%s", ",".join(findings))
+        return findings
+    except Exception:  # noqa: BLE001 - never stops email delivery
+        log.exception("ops_check_failed")
+        return []
 
 
 def main(argv: list[str] | None = None) -> int:

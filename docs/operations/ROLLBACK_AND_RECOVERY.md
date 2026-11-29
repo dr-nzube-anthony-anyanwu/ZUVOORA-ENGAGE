@@ -2,9 +2,9 @@
 
 Part of [PHASE6_DEPLOYMENT_PLAN.md](PHASE6_DEPLOYMENT_PLAN.md) (stages 6G and 6I).
 
-**Status: rollback scripts built in 6A (2026-11-25; `deploy.sh` also rolls back automatically when a health check fails); backups are built in 6G.** No
-backup or restore drill has been carried out yet. Do not rely on this document until the drill in
-§4 has been run and recorded in `IMPLEMENTATION.md`.
+**Status: rollback scripts built in 6A (2026-11-25; `deploy.sh` also rolls back automatically when a health check fails); backups, restore check and operations alerts built in 6G (2026-11-29, ADR-044).** The
+cycle was proven locally; the first real drill (a staging backup from B2) will be recorded in
+`IMPLEMENTATION.md`. Do not rely on production backups until a production drill is recorded.
 
 ## 1. Targets for the pilot (to be confirmed by the founder)
 
@@ -48,43 +48,68 @@ the facts-first responder.
 - Restore the previous proxy config file (kept as `*.bak-<date>`) and reload.
 - At Cloudflare, revert the record. Changes take effect within minutes.
 
-## 3. Backups
+## 3. Backups (ADR-044)
 
 | What | How | Where | Kept |
 |---|---|---|---|
-| Production database | Supabase daily backup. **Not available on the Free plan the founder chose for now (D2).** Our own copy below is the only backup until the upgrade. | Supabase | 7 days (Pro only) |
-| Production database (independent copy) | Nightly `backup.sh`: `pg_dump` custom format, then `age` encryption with the **public** backup key | Off-site bucket (B2 or R2), write-only key, versioning or object lock | 30 days |
-| Stored documents (Storage bucket) | Nightly copy with the same encryption | Same bucket | 30 days |
-| Encryption keys and secrets | Password manager, plus an offline copy of the **backup private key** and `INTEGRATIONS_ENCRYPTION_KEY` | Founder | Always |
-| Server configuration | Git (`deploy/`); env files only in the password manager | — | — |
+| Database (Supabase daily backup) | **Not available on the Free plan (D2).** Our own copy below is the only backup until the upgrade. | — | — |
+| Database (our copy) | Nightly `deploy/scripts/backup.sh`: `pg_dump` 17, custom format, schemas `public`, `app_private`, `auth`, `storage`, `supabase_migrations`, streamed into `age` | Backblaze B2, write-only key, Object Lock (Governance) | 30 days locked, deleted after 31 |
+| Stored documents (all Storage buckets) | Same run: every `storage.objects` entry downloaded through the Storage API (sizes checked), one tar streamed into `age` | Same bucket | Same |
+| Manifest | Row count of every table, last migration, SHA-256 of both encrypted files (encrypted too) | Same bucket | Same |
+| Encryption keys and secrets | Bitwarden, plus the **backup private key** on two USB sticks; `INTEGRATIONS_ENCRYPTION_KEY` in Bitwarden | Founder | Always |
+| Server configuration | Git (`deploy/`); env files only on the server and in Bitwarden | — | — |
 
-Backups are encrypted to the public key(s) in `deploy/backup/age-recipients.txt` (created
-2026-11-27). The private key never touches the server or the repository.
+Objects are written to `<bucket>/<env>/<yyyy>/<mm>/<UTC stamp>/` as
+`engage-<env>-<stamp>-database.dump.age`, `-files.tar.age` and `-manifest.json.age`.
 
 ### Rules
+- The server can **write** backups but cannot **list, read or delete** them. Only the founder's
+  offline private key can decrypt a backup. Losing that key loses every backup.
+- Nothing unencrypted is written to the server's disk: dumps and archives are streamed into `age`.
+- A backup that has never been restored is not trusted. Run the restore check **monthly** and
+  after every major migration.
+- Staging is backed up while it is used to prove the cycle (synthetic data only).
+- A successful run records one row in `app_private.backup_runs`. The worker's hourly operations
+  check emails `OPS_ALERT_EMAIL` (at most once a day) when the last success is older than 26 hours,
+  a backup is under half the previous size, the disk is ≥ 80% full, jobs died, or ≥ 80 emails were
+  sent today.
 
-- The server can **write** backups but cannot **read or delete** them. Only the founder's offline
-  private key can decrypt a backup.
-- A backup that has never been restored is not trusted. Run the restore check monthly, and after
-  every major migration.
-- Staging is not backed up; it holds synthetic data only.
-- An alert fires when a nightly backup is missing or smaller than 50% of the previous one.
+### Server set-up (once per environment)
+1. `sudo apt install age` (encryption only uses the public key).
+2. `sudo install -m 600 -o root -g root /opt/zuvoora-engage/app/deploy/env/backup.env.example /opt/zuvoora-engage/<env>/backup.env`, then replace every `REPLACE`.
+3. Install and enable the timer (see the header of `deploy/backup/engage-backup@.service`).
+4. Run once by hand: `sudo systemctl start engage-backup@<env>.service`, then
+   `sudo journalctl -u engage-backup@<env> -n 20` must end with `backup OK`.
+5. Set `OPS_EXPECT_BACKUPS=true` and `OPS_ALERT_EMAIL` in the environment's `.env`, redeploy.
 
-## 4. Restore drill (stage 6G, then monthly)
+## 4. Restore drill (monthly, on the founder's laptop)
 
-Use a **scratch** target only, never production: a temporary Supabase project or the local stack.
+Never on the server, never into production. The target is a throwaway local container.
 
-1. Download the latest backup to the laptop.
-2. Decrypt it: `age -d -i <private key file> backup.dump.age > backup.dump`.
-3. Restore it into the scratch database with `pg_restore --no-owner`, following the restore
-   script's notes for Supabase-managed schemas.
-4. Run `npx supabase test db` against the scratch database, plus the API smoke tests.
-5. Spot-check:
-   - the clinic count matches;
-   - the latest audit event time is close to the backup time;
-   - a stored document opens.
-6. Record the start and end times, the size and any problems in `IMPLEMENTATION.md`.
-7. Delete the scratch project and the decrypted file.
+1. Backblaze → **Browse Files** → the environment → the latest date folder → download the three
+   `.age` files into an empty folder.
+2. Insert the USB stick with the private key.
+3. In Git Bash, from the repository folder:
+   `bash deploy/scripts/restore-check.sh <folder> <path to the private key file>`
+4. It must end with `RESTORE CHECK PASSED`. It checks the fingerprints, restores into a scratch
+   database (decrypted on the fly, no ports published), and requires identical row counts for
+   every table, the same last migration, RLS on every public table, restored policies, and every
+   stored file matching its size and SHA-256. The scratch database is removed afterwards.
+5. Record the date, the duration, the sizes and any problems in `IMPLEMENTATION.md`.
+6. Delete the downloaded folder and remove the USB stick.
+
+### Disaster recovery into a new project (documented; not yet rehearsed)
+Used if a Supabase project is lost. Not rehearsed yet: the Free organisation allows only two
+projects (ADR-044).
+1. Stop writes: `docker compose … stop api worker` for the environment.
+2. Create a new Supabase project in the same region; apply the repository migrations
+   (`supabase db push` from a linked ops folder) and the Auth settings (`config push`).
+3. Decrypt the database dump on the laptop and restore the data only:
+   `pg_restore --data-only --no-owner --disable-triggers -n public -n app_private -n auth -n storage`
+   with `session_replication_role = replica` (connected as `postgres` through the session pooler).
+4. Upload the stored files from the archive to the same bucket paths with the service key.
+5. Recreate the `engage_*` role passwords, update `DATABASE_URL`, `SUPABASE_URL` and keys in the
+   env file, redeploy, run the smoke checks, then re-run `restore-check.sh` on the next backup.
 
 ## 5. Disaster scenarios
 

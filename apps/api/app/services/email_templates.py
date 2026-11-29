@@ -267,3 +267,35 @@ def demo_request_alert(
         text="\n\n".join([*lines, f"Platform console: {console_url}", INTERNAL_FOOTER]),
         html=_html(lines, ("Open demo requests", console_url), INTERNAL_FOOTER),
     )
+
+
+OPS_FINDING_TEXT = {
+    "backup_missing": "No successful backup in the last 26 hours. Check the backup timer on the "
+    "server (systemctl status engage-backup@<environment>.timer) and its log.",
+    "backup_shrank": "The latest backup is less than half the size of the previous one. Check "
+    "that no data was deleted by mistake.",
+    "disk_nearly_full": "The server disk is at least 80% full. Prune old images and check log "
+    "sizes (PRODUCTION_DEPLOYMENT.md §4).",
+    "dead_jobs": "{n} background job(s) failed permanently in the last 24 hours (for example "
+    "emails that could not be sent). See app_private.jobs.",
+    "emails_today": "{n} emails have been sent today. The Resend Free plan allows 100 a day, "
+    "shared with sign-in emails.",
+}
+
+
+def ops_alert(to: tuple[str, ...], environment: str, findings: list[str]) -> Email:
+    """Internal operator notice: finding codes and counts only, never clinic or patient data."""
+    lines = []
+    for finding in findings:
+        code, _, count = finding.partition(":")
+        text = OPS_FINDING_TEXT.get(code, f"Unrecognised finding: {code}")
+        lines.append(text.replace("{n}", count or "?"))
+    lines.append(
+        "This check runs hourly; you receive at most one such email a day per environment."
+    )
+    return Email(
+        to=to,
+        subject=f"ZUVOORA Engage {environment}: needs attention ({len(findings)})",
+        text="\n\n".join([*lines, INTERNAL_FOOTER]),
+        html=_html(lines, None, INTERNAL_FOOTER),
+    )

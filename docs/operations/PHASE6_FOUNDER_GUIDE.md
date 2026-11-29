@@ -13,7 +13,7 @@ accounts, your money or your secrets.
 > pilot clinics.
 
 
-## ⭐ Where you are now (updated 2026-11-26)
+## ⭐ Where you are now (updated 2026-11-29)
 
 **Already done ✅**
 
@@ -45,11 +45,12 @@ accounts, your money or your secrets.
 
 | # | Task | Time | Where in this guide |
 |---|---|---|---|
-| 1 | **9.9** Connect the Cal.com test calendar on the practice copy | 10 min | Part 9, step 9.9 |
-| 2 | **9.10** Put the test clinic website online (Cloudflare Pages) | 15 min | Part 9, step 9.10 |
-| 3 | **9.11** Chat, book, move and cancel | 15 min | Part 9, step 9.11 |
-| 4 | **9.12** AI reads a picture | 5 min | Part 9, step 9.12 |
-| 5 | **9.13** Staff invitation and "Forgot your password?" (after Claude deploys v0.6.2) | 10 min | Part 9, step 9.13 |
+| 1 | **9.14** Backblaze: 30-day lock and clean-up rule | 5 min | Part 9, step 9.14 |
+| 2 | **9.15** Switch on the nightly backup for staging (after Claude releases v0.6.5) | 20 min | Part 9, step 9.15 |
+| 3 | **9.16** Restore drill with your private key (on this laptop, with Claude) | 20 min | Part 9, step 9.16 |
+| 4 | **9.17** UptimeRobot monitors for staging | 5 min | Part 9, step 9.17 |
+
+Stage 6F (9.9–9.13) is complete (29 Nov).
 
 **Later (Claude will tell you when):** official email addresses (6.2b, optional), making the
 GitHub images public (6.8b), putting secrets on the server (Part 7), web addresses and the
@@ -1194,6 +1195,49 @@ it was correct. Do not approve it yet.
 Tell Claude the result of each step (screenshots welcome; hide email addresses).
 
 ---
+
+### Stage 6G: safety nets (backups, restore drill, alerts)
+
+The server makes an **encrypted** copy of the database and all uploaded documents every night
+and sends it to Backblaze. It can add copies but never read or delete them. Only your private key
+(USB stick) opens a copy. Once a month we prove a copy really works by restoring it on this
+laptop (the "restore drill").
+
+#### 9.14 — Backblaze: keep each copy 30 days, then clean up (5 min)
+1. **backblaze.com** → sign in → **Buckets** → your Engage bucket.
+2. **Object Lock** → **Default Retention Policy**: choose **Governance**, **30 days** → **Update**.
+   (Governance: the server can never delete a copy; you still can, with a special permission, if
+   something is uploaded by mistake. Do **not** choose Compliance.)
+3. **Lifecycle Settings** → **Use custom lifecycle rules** → leave "File path" empty →
+   **Days till hide: 31**, **Days till delete: 1** → **Update Bucket**.
+4. Tell Claude "9.14 done" with a screenshot of both settings (no keys are shown there).
+
+#### 9.15 — Switch on the nightly backup for staging (20 min; after Claude releases v0.6.5)
+Claude gives you the exact lines. In short:
+1. On the server: update the deployment files (`git pull`) and install the small `age` program.
+2. Create the private settings file `backup.env` for staging (like Part 7) with: the staging
+   **database password** (Bitwarden), the bucket name, and the **write-only** Backblaze key
+   (`engage-server-backup`, Bitwarden).
+3. Install the nightly timer and run one backup by hand. It must end with **`backup OK`**.
+4. Add your Gmail as `OPS_ALERT_EMAIL` and set `OPS_EXPECT_BACKUPS=true` in the staging settings,
+   then redeploy. From then on, you get an email if a backup is missing, the disk is filling up,
+   emails failed, or the daily email allowance is nearly used.
+
+#### 9.16 — Restore drill (20 min, on this laptop, with Claude)
+1. Backblaze → **Browse Files** → `staging` → the newest date folder → download the **three**
+   `.age` files into a new empty folder on the laptop.
+2. Insert the USB stick with **engage-backup-key.txt**.
+3. Claude runs `restore-check.sh` with that folder and the key file (the key is read, never shown
+   or copied). It must end with **`RESTORE CHECK PASSED`**.
+4. Remove the USB stick; Claude deletes the downloaded folder.
+
+#### 9.17 — UptimeRobot monitors for staging (5 min)
+UptimeRobot → **New monitor** → **HTTP(s)**, every 5 minutes, alert to your email:
+- `https://staging-api-engage.zuvoora.com/health/ready` (name: Engage staging API)
+- `https://staging-clinic-engage.zuvoora.com/` (name: Engage staging test website)
+
+The staging dashboard is behind the Cloudflare login, so it is not monitored directly. Production
+monitors are added in 6I.
 
 ### After 6E
 

@@ -82,6 +82,19 @@ jobs:
           ENGAGE_API_URL: http://127.0.0.1:8073
           E2E_PYTHON: python
         run: npm run test:e2e
+      # ----- Backup round trip on Linux (Phase 6G): backup.sh -> restore-check.sh -------------
+      - name: Backup and restore drill (throwaway key, local folder instead of B2)
+        run: |
+          sudo apt-get install -y -qq age >/dev/null
+          base="$RUNNER_TEMP/backup"; mkdir -p "$base/staging" "$base/target"
+          age-keygen -o "$base/key.txt" 2>/dev/null
+          grep -o 'age1[0-9a-z]*' "$base/key.txt" > "$base/recipients.txt"
+          printf 'SUPABASE_URL=%s\nSUPABASE_SECRET_KEY=%s\n' "$SUPABASE_URL" "$SUPABASE_SECRET_KEY" > "$base/staging/.env"
+          printf 'BACKUP_DATABASE_URL=%s\n' "$E2E_SUPABASE_DB_URL" > "$base/staging/backup.env"
+          ENGAGE_BASE="$base" ENGAGE_BACKUP_ALLOW_NON_ROOT=1 ENGAGE_BACKUP_NETWORK=host \
+            ENGAGE_BACKUP_LOCAL_TARGET="$base/target" ENGAGE_BACKUP_TEST_RECIPIENTS="$base/recipients.txt" \
+            bash deploy/scripts/backup.sh staging
+          bash deploy/scripts/restore-check.sh "$(ls -d "$base"/target/staging/*/*/*/ | tail -1)" "$base/key.txt"
       - name: Upload Playwright report
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

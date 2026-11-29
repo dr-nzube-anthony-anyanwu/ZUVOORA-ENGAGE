@@ -1,0 +1,23 @@
+# ZUVOORA Engage — nightly encrypted backup of one environment (Phase 6G, ADR-044).
+# Install (once, as root):
+#   install -m 644 /opt/zuvoora-engage/app/deploy/backup/engage-backup@.service /etc/systemd/system/
+#   install -m 644 /opt/zuvoora-engage/app/deploy/backup/engage-backup@.timer   /etc/systemd/system/
+#   systemctl daemon-reload && systemctl enable --now engage-backup@production.timer
+# Run now: systemctl start engage-backup@production.service   Log: journalctl -u engage-backup@production
+[Unit]
+Description=ZUVOORA Engage encrypted backup (%i)
+Wants=network-online.target
+After=network-online.target docker.service
+Requires=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/zuvoora-engage/app/deploy/scripts/backup.sh %i
+# A backup must not slow the clinics down.
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+# Encrypted pieces are staged in /var/tmp and removed by the script.
+UMask=0077
+NoNewPrivileges=yes
+ProtectHome=yes

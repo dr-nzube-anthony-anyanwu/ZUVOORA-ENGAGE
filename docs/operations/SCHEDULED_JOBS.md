@@ -54,6 +54,28 @@ delivery. The job can still be run by hand: `python -m app.jobs.reverify_domains
 check (`python -m app.healthcheck worker`) fails when it is older than 5 minutes. Owner notification by email when a domain lapses arrives with the Phase 4 email
 jobs.
 
+## Operations check (hourly, Phase 6G, ADR-044)
+
+Runs in the same scheduled step as domain re-verification (`WORKER_RUN_SCHEDULES=true`), as
+`engage_jobs`, through `app_private.queue_ops_alert(OPS_EXPECT_BACKUPS)`. Findings:
+
+| Code | Meaning |
+|---|---|
+| `backup_missing` | No successful backup recorded in the last 26 hours (or never, when `OPS_EXPECT_BACKUPS=true`) |
+| `backup_shrank` | The latest backup is under half the size of the previous one |
+| `disk_nearly_full` | The server disk was ≥ 80% full at the latest backup |
+| `dead_jobs:<n>` | Jobs that failed permanently in the last 24 hours |
+| `emails_today:<n>` | ≥ 80 emails sent today (Resend Free: 100 a day, shared with sign-in emails) |
+
+Findings are logged (`ops_check findings=…`). When `OPS_ALERT_EMAIL` is set, one `ops_alert` job
+per UTC day emails the codes and counts (no clinic or patient data). On staging the address must
+also be in `EMAIL_ALLOWED_RECIPIENTS`.
+
+## Nightly backup (systemd on the server, Phase 6G)
+
+`engage-backup@<env>.timer` runs `deploy/scripts/backup.sh <env>` at 01:30 UTC (± 15 minutes;
+a missed run starts after the server comes back). See `ROLLBACK_AND_RECOVERY.md` §3.
+
 ## Answer evaluation (on request, not scheduled)
 
 The live evaluation calls real models and spends credit, so it never runs automatically:

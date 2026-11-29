@@ -125,6 +125,14 @@ class Settings(BaseSettings):
     worker_heartbeat_file: str = "/tmp/engage-worker-heartbeat"  # noqa: S108 - container tmpfs
     worker_run_schedules: bool = True
     domain_recheck_every_seconds: int = Field(default=3600, ge=60, le=86400)
+    # Operations check (Phase 6G, ADR-044), run with the scheduled tasks. Problems (backup missing
+    # or shrunk, disk nearly full, dead jobs, close to the email allowance) are emailed at most once
+    # a day to OPS_ALERT_EMAIL; unset = logged only. OPS_EXPECT_BACKUPS=true once backup.sh runs
+    # for this environment, so "never backed up" is reported too.
+    ops_alert_email: str | None = Field(
+        default=None, max_length=254, pattern=r"^[^@\s]+@[^@\s]+\.[^@\s]+$"
+    )
+    ops_expect_backups: bool = False
 
     @field_validator("forwarded_allow_ips")
     @classmethod
@@ -151,7 +159,7 @@ class Settings(BaseSettings):
     def strip_trailing_slash(cls, value: str | None) -> str | None:
         return value.rstrip("/") if value else value
 
-    @field_validator("demo_request_notify_email", mode="before")
+    @field_validator("demo_request_notify_email", "ops_alert_email", mode="before")
     @classmethod
     def blank_is_unset(cls, value: object) -> object:
         return None if isinstance(value, str) and not value.strip() else value

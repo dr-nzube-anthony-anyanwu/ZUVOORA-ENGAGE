@@ -244,3 +244,22 @@ Record context, alternatives, decision and consequences for every major architec
     - ClamAV scanning of uploads, failing closed.
     - AI on at launch.
     - Staging on the same VPS.
+
+### ADR-044 — Encrypted off-site backups, restore drill and operations alerts
+- **Status:** Accepted 2026-11-29 (founder approved the 6G plan).
+- **Context:** both Supabase projects are on the Free plan (D2), which has **no** Supabase backups. Stored documents are not part of a database dump. Nobody has ever restored. The server must not be able to destroy or read its own backups, and the founder must hear about problems without watching dashboards.
+- **Alternatives:**
+  - Supabase Pro daily backups: about $25 a month per project; it still would not include stored files, and it is deferred until paying clinics arrive (D2).
+  - `supabase db dump` on the server: needs the Supabase CLI and Node on the host; `pg_dump` in a pinned image does the same with less installed.
+  - A read/write bucket key on the server: a compromised server could delete or overwrite every backup.
+  - A heartbeat monitoring service for missed backups: one more provider and account; the existing worker can check the database record instead.
+  - Restoring into a third Supabase project for the drill: the Free organisation allows only two projects.
+- **Decision:**
+  - **Backup (`deploy/scripts/backup.sh`, systemd `engage-backup@<env>.timer`, nightly 01:30 UTC):** `pg_dump` 17 (custom format; schemas `public`, `app_private`, `auth`, `storage`, `supabase_migrations`) and every Storage object (`deploy/backup/storage_export.py`, sizes checked), each streamed straight into `age` with the public key(s) in `deploy/backup/age-recipients.txt`; an encrypted manifest holds every table's row count, the last migration and the SHA-256 of both files. Uploaded with `rclone` to Backblaze B2 using a **write-only, bucket-restricted** key (no list, no HEAD); bucket Object Lock in **Governance** mode keeps each object 30 days, and a lifecycle rule deletes it after 31. Tool images are pinned by digest. A successful run inserts one row in `app_private.backup_runs` (sizes, file count, disk use); a failed run inserts nothing.
+  - **Restore drill (`deploy/scripts/restore-check.sh`, founder's laptop, never the server):** verifies the fingerprints, restores into a scratch Supabase Postgres container with no published ports (decrypted on the fly), and requires identical row counts for every table, the same last migration, RLS on every public table, restored policies, and every stored file matching its size and SHA-256 and the restored `storage.objects`. Monthly and after major migrations.
+  - **Operations alerts:** the worker calls `app_private.queue_ops_alert()` hourly (role `engage_jobs`): no successful backup in 26 hours (`OPS_EXPECT_BACKUPS`), a backup under half the previous size, disk ≥ 80%, jobs that died in the last 24 hours, ≥ 80 emails sent today. At most one `ops_alert` email a day goes to `OPS_ALERT_EMAIL`, with finding codes and counts only. UptimeRobot checks the public endpoints every 5 minutes.
+- **Consequences:**
+  - RPO ≤ 24 hours, RTO target ≤ 4 hours (to be measured in the drill). Only the founder's offline private key opens a backup; losing it loses every backup.
+  - The bucket is in Backblaze's US region while the databases are in the EU. The data is encrypted before it leaves the server, but the cross-border transfer must be covered by the privacy notice and DPA (legal review, R5).
+  - The drill proves the backup is complete. A full disaster recovery into a **new** project (migrations, then a data-only restore) has not been rehearsed yet, because the Free organisation has no room for a third project; it is documented in `ROLLBACK_AND_RECOVERY.md` and rehearsed when a project slot or Pro plan is available.
+  - Staging is backed up too while it is used to prove the cycle; its data is synthetic.

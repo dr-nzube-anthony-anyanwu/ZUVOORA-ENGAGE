@@ -466,7 +466,7 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - A request that also asks something (e.g. hours or price) gets that answer and the booking steps.
   - Without online booking, the visitor is offered the clinic team.
   - The reply carries `offer_booking`, and the widget opens the booking steps.
-  - Tests: API 628 passed, 4 skipped (live checks); ruff clean.
+  - Tests: API 624 passed, 4 skipped (live checks), 628 collected; ruff clean. (Corrected 2026-11-29: first reported as "628 passed"; the progress dots were miscounted.)
   - Commit `73b7137`; CI green (quality-and-security-baseline, security-scans). Tag **`v0.6.3`**; images workflow success. Digests:
     - `zuvoora-engage-api@sha256:e42acd796fdbce06ff4e46751b8d06a67ae12b5623de54d198b98ccd52732dc4`
     - `zuvoora-engage-web-staging@sha256:4beac279a95821ddbacc595c92049da33aa75bacc9f6ac0c3052c9f97e62e10d`
@@ -502,6 +502,22 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
 - **Resend delivery (founder, 2026-11-29):** the staging test emails show **Delivered** in the Resend dashboard.
 - **Calendly (founder decision, 2026-11-29):** Cal.com is enough for the pilot. A live Calendly test is deferred until a clinic needs it (it may require a paid Calendly plan for webhooks). The adapter stays covered by the fake-provider tests.
 - **Stage 6F complete (2026-11-29).**
+**6G progress (2026-11-29; plan approved by the founder; ADR-044):**
+- Founder inputs: B2 bucket (name kept out of Git), endpoint `s3.us-east-005.backblazeb2.com` (US region: backups are encrypted before upload; cross-border transfer noted for the legal review), Object Lock on with **no default retention** yet (guide 9.14 sets Governance 30 days + delete after 31).
+- Built:
+  - `deploy/scripts/backup.sh` + `deploy/backup/storage_export.py` + systemd `engage-backup@.service/.timer` (01:30 UTC). `pg_dump` 17.11 and `rclone` 1.76.0 pinned by digest; dumps and file archives streamed into `age`; write-only upload (`--s3-no-check-bucket --no-check-dest --s3-no-head`); success recorded in `app_private.backup_runs`.
+  - `deploy/scripts/restore-check.sh` + `deploy/backup/verify_files.py` (laptop drill).
+  - Migration `20261202000001_ops_monitoring.sql`: `backup_runs`, `ops_findings()`, `queue_ops_alert()` (engage_jobs), job kind `ops_alert`. Worker: hourly ops check, `ops_alert` email to `OPS_ALERT_EMAIL` (codes and counts only). Settings `OPS_ALERT_EMAIL`, `OPS_EXPECT_BACKUPS`; `deploy/env/backup.env.example`.
+  - CI: a Linux backup → restore round trip with a throwaway key and a local folder.
+  - Docs: ADR-044, `ROLLBACK_AND_RECOVERY.md` §3–4 (incl. the not-yet-rehearsed recovery into a new project), `SCHEDULED_JOBS.md`, founder guide 9.14–9.17.
+- Evidence (local):
+  - First restore attempts showed why the target must be the Supabase Postgres image with our roles created first (plain Postgres 17 rejects Supabase's `pg_attver` table option; `engage_*` roles are cluster-wide and not in the dump).
+  - Full cycle in local test mode (throwaway key, local folder instead of B2): backup OK (database 1.25 MB encrypted, 2 stored files incl. one in a sub-folder); `restore-check.sh` → **PASSED in 36 s**: 73 tables / 12,249 rows identical, last migration equal, RLS on every public table, 96 policies, 38 sign-in accounts, both files' SHA-256 checked.
+  - Negative checks: wrong key → refused; one damaged byte → fingerprint mismatch; manifest row count off by one → "row counts differ" naming the table.
+  - pgTAP 435/435 (16 new in `17_ops_monitoring`); mutation check: 26 h rule weakened to 260 h → 5 failures; restored → pass. `db lint` clean (one type warning fixed).
+  - pytest 628 passed, 4 skipped (632 collected; 4 new in `test_ops_monitoring.py`); Ruff clean (incl. `deploy/backup/*.py`); shellcheck clean at warning level.
+  - Found: Supabase Storage refuses non-ASCII object names (HTTP 400), so archive paths are plain.
+- Next: commit, CI, migration to staging and production (dry run first), release v0.6.5, then guide 9.14–9.17 on staging. Production backups are enabled in 6I, with a production drill before any real data.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 
