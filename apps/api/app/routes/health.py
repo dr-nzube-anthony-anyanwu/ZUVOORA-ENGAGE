@@ -4,12 +4,12 @@ from fastapi.responses import JSONResponse
 router = APIRouter(tags=["health"])
 
 
-@router.get("/health/live")
+@router.api_route("/health/live", methods=["GET", "HEAD"])
 async def liveness() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@router.get("/health/ready")
+@router.api_route("/health/ready", methods=["GET", "HEAD"])
 def readiness(request: Request):
     db = getattr(request.app.state, "db", None)
     if db is not None and not db.ping():
@@ -21,7 +21,7 @@ def readiness(request: Request):
 WORKER_STALE_SECONDS = 300
 
 
-@router.get("/health/worker")
+@router.api_route("/health/worker", methods=["GET", "HEAD"])
 def worker_health(request: Request):
     """For uptime monitoring (Phase 6H): 200 while the background worker is alive, else 503.
 

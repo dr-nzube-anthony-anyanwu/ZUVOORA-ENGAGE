@@ -587,6 +587,18 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - **Service token removed by the founder:** policy and token deleted, local file deleted (confirmed absent). The dashboard still answers 302 to Cloudflare Access without a pass. The scan reports contain no copy of the token.
   - **Docker Desktop** recovered D: mounts after quit + `wsl --shutdown` + start. The local Supabase stack needed `stop` and `start`.
   - **Tests after the fixes:** pgTAP 442/442 (CLI); Playwright **24/24** (full suite, fresh build); pytest 636 passed + 4 skipped (before the web-only changes); ESLint and tsc clean.
+- **6H release:**
+  - Commit `e5ec8aa`; CI green.
+  - Migration `20261203000001_worker_heartbeat_ai_budget` applied to staging and production after a dry run listing only it; 21/21 local = remote; `db lint --linked` clean on both. Staging was pushed from `engage-staging-ops`: the repository's own link still used the staging DB password reset in 6G (now stale in the local root `.env`).
+  - The running v0.6.5 worker stays compatible: the new `queue_ops_alert` has default arguments.
+  - Tag **`v0.6.6`**; images workflow success. Digests:
+    - `zuvoora-engage-api@sha256:bd64c90a6043d3ee7300afb4f9825ad5b0f1868d33f30f5201dc48b1048a88be`
+    - `zuvoora-engage-web-staging@sha256:b270912a868b44598895299df77e9398cedfab675d9e72f39c902da9fc8debc5`
+    - `zuvoora-engage-web-production@sha256:918f682190fb609d2c054ddabe6feab3ee651540e12f6aa7fea28e991c0ede1c`
+  - The founder deleted the `engage-eval` OpenRouter key and its local file.
+- **Drill 1 attempt (2026-12-01): v0.6.6 deployed on staging** ("Deployed staging", all 4 containers healthy, smoke checks passed).
+  - The new UptimeRobot monitor `/health/worker` went DOWN immediately with "HTTP 405 – Method Not Allowed" (Ashburn, confirmed by a second provider): UptimeRobot sends HEAD, and FastAPI `@router.get` routes answered 405 to HEAD on every `/health/*` endpoint. GET answered 200 "ok" throughout.
+  - Fix: `/health/live`, `/health/ready` and `/health/worker` accept GET and HEAD; new test. The drill will be repeated after v0.6.7.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 

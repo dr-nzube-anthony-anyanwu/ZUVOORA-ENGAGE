@@ -25,3 +25,9 @@ def test_security_headers_on_every_response():
         assert response.headers["cross-origin-resource-policy"] == "same-origin", path
     loader = client.get("/widget/v1/loader.js")
     assert loader.headers["cross-origin-resource-policy"] == "cross-origin"
+
+
+def test_health_endpoints_answer_head_requests():
+    """Phase 6H: uptime monitors often use HEAD; it must not be 405 (a false "down")."""
+    assert client.head("/health/live").status_code == 200
+    assert client.head("/health/ready").status_code in (200, 503)
