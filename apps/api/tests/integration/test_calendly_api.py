@@ -9,6 +9,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from app.config import get_settings
 from tests.integration.test_answering_api import chat  # noqa: F401 (fixture)
 from tests.integration.test_booking_api import book, visitor
 from tests.scheduling_fakes import FakeWorld
@@ -45,6 +46,27 @@ def calendly_delivery(secret: str, uid: str, name: str = "invitee.canceled", **p
     stamp = str(int(datetime.now(UTC).timestamp()))
     sig = hmac.new(secret.encode(), f"{stamp}.".encode() + raw, hashlib.sha256).hexdigest()
     return raw, f"t={stamp},v1={sig}"
+
+
+def test_calendly_off_refuses_new_connections(client, world, chat, app_state, monkeypatch):  # noqa: F811
+    monkeypatch.setattr(get_settings(), "calendly_enabled", False)
+    provider = FakeWorld()
+    app_state("scheduling_providers", provider)
+    base = f"/api/v1/tenants/{world.tenant_a}/scheduling"
+    response = client.post(f"{base}/connect", headers=world.a_owner.auth,
+                           json={"provider": "calendly", "api_key": TOKEN})
+    assert response.status_code == 422
+    assert response.json()["error"]["code"] == "provider_unavailable"
+    shown = client.get(base, headers=world.a_owner.auth).json()
+    assert shown["connection"] is None
+    assert shown["available_providers"] == ["calcom"]
+
+
+def test_calendly_off_keeps_existing_connection(client, world, calendly_clinic, monkeypatch):
+    monkeypatch.setattr(get_settings(), "calendly_enabled", False)
+    shown = client.get(f"/api/v1/tenants/{world.tenant_a}/scheduling", headers=world.a_owner.auth).json()
+    assert shown["connection"]["provider"] == "calendly"
+    assert shown["connection"]["status"] == "active"
 
 
 def test_calendly_token_format_is_checked(client, world, chat, app_state):  # noqa: F811

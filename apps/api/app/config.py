@@ -124,6 +124,11 @@ class Settings(BaseSettings):
     clamav_timeout_seconds: float = Field(default=30.0, ge=1, le=120)
     malware_scan_required: bool = False
 
+    # Calendly as a scheduling provider (Phase 6H, checklist item 45). Off unless set: Calendly has
+    # not been tested live, so the pilot offers Cal.com only. When off, new Calendly connections are
+    # refused; existing ones keep working.
+    calendly_enabled: bool = False
+
     # Worker (Phase 6, R11). The heartbeat file is touched every loop; the container health check
     # reads it. Scheduled tasks (daily domain re-verification) run only in workers with
     # WORKER_RUN_SCHEDULES=true — set it on exactly one worker per environment.

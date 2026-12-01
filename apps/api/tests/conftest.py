@@ -17,6 +17,8 @@ os.environ["OPENROUTER_API_KEY"] = ""
 # A random per-run key for third-party credential encryption; never a real deployment key.
 os.environ["INTEGRATIONS_ENCRYPTION_KEY"] = base64.urlsafe_b64encode(os.urandom(32)).decode()
 os.environ["EMAIL_DELIVERY"] = "log"
+# The Calendly adapter stays covered by tests; deployments keep it off until tested live.
+os.environ["CALENDLY_ENABLED"] = "true"
 
 from app.main import app  # noqa: E402
 

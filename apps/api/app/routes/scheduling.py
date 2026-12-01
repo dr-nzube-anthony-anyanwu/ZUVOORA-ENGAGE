@@ -142,6 +142,8 @@ class AppointmentTypeOut(BaseModel):
 class SchedulingOut(BaseModel):
     connection: ConnectionOut | None
     appointment_types: list[AppointmentTypeOut]
+    # Providers a new connection may use in this deployment (Calendly only when enabled).
+    available_providers: list[Literal["calcom", "calendly"]]
 
 
 class ConnectIn(StrictModel):
@@ -203,7 +205,12 @@ def _load(conn: psycopg.Connection, tenant_id: uuid.UUID) -> SchedulingOut:
     return SchedulingOut(
         connection=ConnectionOut(**connection) if connection else None,
         appointment_types=[AppointmentTypeOut(**t) for t in types],
+        available_providers=_available_providers(),
     )
+
+
+def _available_providers() -> list[Literal["calcom", "calendly"]]:
+    return ["calcom", "calendly"] if get_settings().calendly_enabled else ["calcom"]
 
 
 def _provider_types(
@@ -268,6 +275,12 @@ def connect(
     box: SecretsBox = Depends(get_secrets_box),
     factory: ProviderFactory = Depends(get_provider_factory),
 ) -> SchedulingOut:
+    if body.provider not in _available_providers():
+        raise ApiError(
+            422,
+            "provider_unavailable",
+            f"{PROVIDER_NAMES[body.provider]} is not available yet. Please connect Cal.com.",
+        )
     key = body.api_key.get_secret_value().strip()
     if not KEY_PATTERNS[body.provider].match(key):
         raise ApiError(

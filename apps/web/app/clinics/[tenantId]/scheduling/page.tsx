@@ -27,13 +27,14 @@ export default async function SchedulingPage({ params }: { params: Promise<{ ten
   // Display only: the API refuses features outside the plan regardless of what is shown here.
   const plan = editable ? await load<ClinicPlan>(tenantId, "plan") : null;
   const names = new Map(settings.appointment_types.map((t) => [t.provider_event_type_id, t.name]));
+  const offersCalendly = settings.available_providers?.includes("calendly") ?? false;
 
   return (
     <>
       <h1>Scheduling</h1>
       <p>
-        Connect your Cal.com or Calendly account so patients can book from the chat. Bookings are
-        confirmed only after the scheduling service confirms them.
+        Connect your {offersCalendly ? "Cal.com or Calendly" : "Cal.com"} account so patients can
+        book from the chat. Bookings are confirmed only after the scheduling service confirms them.
       </p>
 
       <section className="panel">
@@ -63,14 +64,16 @@ export default async function SchedulingPage({ params }: { params: Promise<{ ten
           </>
         ) : editable ? (
           <ActionForm action={connectScheduling.bind(null, tenantId)} submitLabel="Connect">
-            <Field label="Scheduling service">
-              <select name="provider" defaultValue="calcom">
-                <option value="calcom">Cal.com</option>
-                <option value="calendly">Calendly</option>
-              </select>
-            </Field>
+            {offersCalendly && (
+              <Field label="Scheduling service">
+                <select name="provider" defaultValue="calcom">
+                  <option value="calcom">Cal.com</option>
+                  <option value="calendly">Calendly</option>
+                </select>
+              </Field>
+            )}
             <Field label="API key"
-              hint="Cal.com: Settings → Security → API keys. Calendly: Integrations → API and webhooks → Personal access tokens. We check it with the service, store it encrypted and never show it again.">
+              hint={`Cal.com: Settings → Security → API keys.${offersCalendly ? " Calendly: Integrations → API and webhooks → Personal access tokens." : ""} We check it with the service, store it encrypted and never show it again.`}>
               <input name="api_key" type="password" required minLength={10} maxLength={300}
                 autoComplete="off" spellCheck={false} data-gramm="false" data-lpignore="true" />
             </Field>

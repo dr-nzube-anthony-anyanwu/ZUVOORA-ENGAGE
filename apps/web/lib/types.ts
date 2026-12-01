@@ -250,6 +250,8 @@ export type AppointmentType = {
 export type SchedulingSettings = {
   connection: SchedulingConnection | null;
   appointment_types: AppointmentType[];
+  /** Providers a new connection may use here (Calendly only when the deployment enables it). */
+  available_providers: ("calcom" | "calendly")[];
 };
 
 export type ProviderEventType = {

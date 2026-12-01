@@ -11,19 +11,19 @@ of legal compliance.
 ## Evidence review (Claude, 2026-12-01, end of 6H, staging on v0.6.7/v0.6.8)
 
 Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in IMPLEMENTATION.md;
-**6I** = done on staging, repeat on production in 6I; **CHECK** = a quick founder check is needed;
+**6I** = done on staging, repeat on production in 6I; **ACCEPTED** = founder risk acceptance recorded; **CHECK** = a quick founder check is needed;
 **OPEN** = work or a decision is needed; **ACCEPT?** = needs a founder risk acceptance (name + date).
 
 | # | Item | Status | Evidence / what is left |
 |---|------|--------|-------------------------|
-| 1 | Ubuntu LTS, updates | CHECK | 24.04.5 LTS (supported to 2029); unattended upgrades on (6B). Re-check `apt list --upgradable` before 6I. |
+| 1 | Ubuntu LTS, updates | OK | 24.04.5 LTS (supported to 2029); `unattended-upgrades` and `fail2ban` active. 2026-12-01: 11 pending packages (8 security, no kernel or Docker engine) applied with `apt upgrade`; no reboot required; containers stayed healthy. The 2 phased packages (`openssl`, `libssl3t64` 3.0.13-0ubuntu3.17) installed explicitly; `apt list --upgradable` → 0; new SSH login tested afterwards. |
 | 2 | SSH keys only | OK | 6B: `sshd -T` root/password/keyboard-interactive off, `AllowUsers engageadmin`; root and password logins refused from outside. |
-| 3 | sudo/docker groups | CHECK | 6B: only `engageadmin` in sudo, deliberately not in `docker`; `ubuntu` locked. Re-check `getent group sudo docker`. |
+| 3 | sudo/docker groups | OK | 2026-12-01: locked `ubuntu` account removed from `sudo` (`gpasswd -d`); `getent group sudo` → `engageadmin` only; `docker` group empty. |
 | 4 | UFW + external scan | OK | UFW 22 LIMIT, 80/443 (6B). 6H nmap: only 22, 80, 443 open. |
 | 5 | No public container ports (R1) | OK | 6H nmap: 8073/3073/8173/3173/5432 closed; only Caddy publishes 80/443. |
-| 6 | fail2ban, time sync | CHECK | fail2ban sshd jail active (6B). Time sync not recorded: `timedatectl` should say "synchronized: yes". |
-| 7 | Snapshot, VNC console | CHECK | Contabo snapshot taken (6B). VNC console login not yet tested on record. |
-| 8 | Container hardening (R10) | ACCEPT? | api, worker, web, Caddy: non-root, read-only, `cap_drop: ALL`, no-new-privileges, limits, log rotation (`deploy/compose.yml`, policy check in CI). **Exception:** ClamAV starts as root to drop to its own user, keeps 5 capabilities and a writable filesystem (signature updates); internal network only. |
+| 6 | fail2ban, time sync | OK | fail2ban sshd jail active (6B). 2026-12-01: `timedatectl` "System clock synchronized: yes", NTP service active. |
+| 7 | Snapshot, VNC console | OK | Contabo snapshot taken (6B). 2026-12-01: founder logged in through the Contabo VNC console as `engageadmin` ("VNC tested OK"). |
+| 8 | Container hardening (R10) | ACCEPTED | api, worker, web, Caddy: non-root, read-only, `cap_drop: ALL`, no-new-privileges, limits, log rotation (`deploy/compose.yml`, policy check in CI). **Exception:** ClamAV starts as root to drop to its own user, keeps 5 capabilities and a writable filesystem (signature updates); internal network only. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
 | 9 | Digest pins, Trivy (R13) | OK | All images pinned by digest; `images.yml` Trivy HIGH/CRITICAL gate (fixed issues) on api and dashboard. |
 | 10 | No secrets in layers | OK | Trivy `secret` scanner on each image in `images.yml`; gitleaks on the repository. |
 | 11 | Health checks, restart (R11) | OK | Health checks for api, worker, web, ClamAV, Caddy; `unless-stopped`; worker-stop drill recovered. |
@@ -39,28 +39,28 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 21 | Staging ≠ production secrets | 6I | `preflight.sh` fails if any secret is the same in both; run for production in 6I. |
 | 22 | New Supabase keys, legacy JWT off | OPEN | Carried since Phase 1: production must use `sb_secret_`/`sb_publishable_` and disable legacy JWT keys (6I). |
 | 23 | OpenRouter/Resend keys | OK | Separate keys with credit limits (2026-11-27); Resend keys sending-only, domain-restricted. |
-| 24 | Encryption keys offline | CHECK | Backup private key on USB + Bitwarden (6G). Confirm `INTEGRATIONS_ENCRYPTION_KEY` (both environments) is also kept offline. |
+| 24 | Encryption keys offline | 6I | Backup private key on USB + Bitwarden (6G). Staging `INTEGRATIONS_ENCRYPTION_KEY` kept by the founder (2026-12-01). Production key not generated yet: save it offline when it is created in 6I. |
 | 25 | Rotation tested once | OPEN | Not yet a planned rotation drill. Proposal: rotate the staging `WIDGET_TOKEN_SECRET` or Resend key in 6I with the written steps. |
 | 26 | APP_ENV=production safety (R8) | 6I | `enforce_production_safety` refuses unsafe settings (tested); applies when production starts. |
-| 27 | Supabase Auth settings | ACCEPT? | Production: sign-ups off, site URL, Resend SMTP, TOTP on, password ≥12 (6.1b). Leaked-password protection is Pro-only (D2). Session time-box/inactivity limits are Pro-only too; refresh tokens rotate. Both need a founder acceptance. |
+| 27 | Supabase Auth settings | ACCEPTED | Production: sign-ups off, site URL, Resend SMTP, TOTP on, password ≥12 (6.1b). Leaked-password protection is Pro-only (D2). Session time-box/inactivity limits are Pro-only too; refresh tokens rotate. Both need a founder acceptance. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
 | 28 | Admin MFA | 6I | MFA enforced for platform tools (`aal2`); the production platform admin is created and enrolled in 6I. |
 | 29 | AI settings | OK | AI on, cheap pinned models with backups, ZDR, price caps, per-clinic and platform budgets with alerts; evaluation suite (3f) and live evaluation on staging (2026-11-29) recorded. |
 | 30 | RLS suite; two-clinic check | 6I | pgTAP 442/442; two-clinic receptionist check on staging → 404 (6H). Run pgTAP against a scratch copy of the production schema in 6I. |
 | 31 | Logs hold no patient content | OPEN | Logs are written without message text by design; drill greps showed none. A formal sampled review of a day of staging logs is still to do. API logs hold visitor IPs (privacy notice). |
 | 32 | ClamAV fails closed (R16) | 6I | Staging detects EICAR; fail-closed (503) covered by integration tests. A live "scanner stopped → upload refused" check is still to do (5 min, 6I). |
-| 33 | Retention (R17) | OPEN | Decide the schedule, or accept a dated plan. |
+| 33 | Retention (R17) | OPEN | Schedule decided provisionally (D12: conversations and call-backs 12 months after last activity, provider/webhook events 90 days, audit events 24 months), pending legal review. **Automatic deletion is not built yet**: implement before the pilot. |
 | 34 | Synthetic data only | OK | Staging holds only made-up clinics and the founder's own test addresses. |
 | 35 | Backups substitute (D2) | 6I | Staging nightly encrypted backup + restore drill passed (9.16); production in 6I. |
 | 36 | Off-site backup, write-only | 6I | Staging runs nightly; B2 key write-only, Object Lock 30 days governance. |
 | 37 | Restore drill, RTO/RPO | 6I | Staging drill passed with timings (9.16); production drill in 6I. |
 | 38 | Uptime monitors | 6I | Staging API and worker monitors; DOWN/UP emails received in drills. Add production API and both dashboards in 6I. |
-| 39 | Alerts (R12) | ACCEPT? | Tested: stale worker, DB down, dead jobs, missing backup (tests), AI budget (tests), disk (tests). **No memory or per-container alert** beyond api/worker health; 6 cores/11 GB with limits per container. Accept, or add later. |
+| 39 | Alerts (R12) | ACCEPTED | Tested: stale worker, DB down, dead jobs, missing backup (tests), AI budget (tests), disk (tests). **No memory or per-container alert** beyond api/worker health; 6 cores/11 GB with limits per container. Accept, or add later. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
 | 40 | CI green on release | OK* | *To be confirmed on the v0.6.8 commit. Semgrep, gitleaks, Trivy fs + image, pip-audit, npm audit in CI. |
-| 41 | Branch protection, 2FA | OPEN | 2FA on all accounts (2026-11-27). **`main` is not protected** (GitHub API `protected: false`): add a rule blocking force-push and deletion. |
+| 41 | Branch protection, 2FA | OK | 2FA on all accounts (2026-11-27). 2026-12-01: `main` protected (force-push and deletion blocked, admins included); GitHub API `protected: true`. |
 | 42 | Manual deploy, CI without server credentials | OK | `deploy.sh` run by the founder on the server; no SSH or server secrets in any workflow. |
 | 43 | ZAP baseline | OK | 6H: baseline (site, frame, dashboard) and active API scan, 0 FAIL; fixes shipped; acceptances recorded. |
 | 44 | Malicious uploads | OK | Active-content PDF, macro Word file, zip bomb refused in the dashboard; EICAR detected by staging ClamAV (Windows Defender blocked the file itself from the browser). |
-| 45 | Webhook replay; Calendly live | ACCEPT? | Bad/missing signatures → 401 on staging; replay protection unit-tested. Calendly live test deferred (Cal.com only for the pilot): accept, or hide Calendly for the pilot. |
+| 45 | Webhook replay; Calendly live | OK | Bad/missing signatures → 401 on staging; replay protection unit-tested. Calendly hidden for the pilot (founder, 2026-12-01): `CALENDLY_ENABLED` off by default, the API refuses new Calendly connections (`provider_unavailable`), the dashboard and website offer Cal.com only. |
 | 46 | Failure drills | OK | Worker stop, DB unreachable, AI unreachable, Resend 401: alerts fired and the service recovered (fail-fast fix in v0.6.8). |
 | 47–51 | Legal and operations | OPEN | Privacy notice and terms review (R5), DPA per clinic and subprocessor list, incident runbook contacts, support procedure, founder go-ahead: 6I/6J. |
 

@@ -93,7 +93,7 @@ const PLAN_ROWS: PlanRow[] = [
   { feature: "Website assistant with clinic-approved answers", plans: [true, true, true, true] },
   { feature: "Knowledge base, documents and photo/scan reading", plans: [true, true, true, true] },
   { feature: "Inbox and call-back requests", plans: [true, true, true, true] },
-  { feature: "Live appointment booking (Cal.com, Calendly)", plans: [true, true, true, true] },
+  { feature: "Live appointment booking (Cal.com)", plans: [true, true, true, true] },
   { feature: "Basic analytics", plans: [true, true, true, true] },
   { feature: "Appointment reminders (24 h, optional 2 h)", plans: [false, true, true, true] },
   { feature: "Full analytics: trends, AI cost, unanswered topics", plans: [false, true, true, true] },
@@ -191,7 +191,7 @@ export default function HomePage() {
           <ol className="mk-flow" aria-label="How a visit becomes a conversation">
             <li><span className="mk-flow-icon"><IconGlobe /></span><div><h3>Your existing website</h3><p>Add one snippet. No rebuild.</p></div></li>
             <li><span className="mk-flow-icon"><IconChat /></span><div><h3>Answers</h3><p>From the services, hours, prices, FAQs and documents you approved.</p></div></li>
-            <li><span className="mk-flow-icon"><IconCalendar /></span><div><h3>Bookings</h3><p>Real available times from your Cal.com or Calendly calendar.</p></div></li>
+            <li><span className="mk-flow-icon"><IconCalendar /></span><div><h3>Bookings</h3><p>Real available times from your Cal.com calendar.</p></div></li>
             <li><span className="mk-flow-icon"><IconHandshake /></span><div><h3>Handover</h3><p>Call-back requests go straight to your team&apos;s inbox.</p></div></li>
           </ol>
         </div>
@@ -243,7 +243,7 @@ export default function HomePage() {
             <div className="mk-feature-copy">
               <span className="mk-icon-tile"><IconCalendar /></span>
               <h3>A simpler path to appointments</h3>
-              <p>Visitors choose an appointment type and a free time from your Cal.com or Calendly calendar without leaving the chat. A booking is confirmed only after your calendar confirms it; confirmations and reminders follow by email.</p>
+              <p>Visitors choose an appointment type and a free time from your Cal.com calendar without leaving the chat. A booking is confirmed only after your calendar confirms it; confirmations and reminders follow by email.</p>
               <ul className="mk-checks">
                 <li><IconCheck /> You choose which appointment types can be booked</li>
                 <li><IconCheck /> Your team sees bookings made through Engage and can cancel them</li>
@@ -315,7 +315,7 @@ export default function HomePage() {
         <div className="mk-container">
           <SectionHead id="how-title" eyebrow="How it works" title="From your website to meaningful conversations in three steps." />
           <ol className="mk-steps">
-            <li><span className="mk-step-no">1</span><h3>Configure</h3><p>Add your services, prices, opening hours, FAQs and documents. Review them and publish. Connect your Cal.com or Calendly calendar if you want online booking.</p></li>
+            <li><span className="mk-step-no">1</span><h3>Configure</h3><p>Add your services, prices, opening hours, FAQs and documents. Review them and publish. Connect your Cal.com calendar if you want online booking.</p></li>
             <li><span className="mk-step-no">2</span><h3>Embed</h3><p>Verify your website&apos;s domain with a DNS record and paste one snippet into your site. The assistant appears only there.</p></li>
             <li><span className="mk-step-no">3</span><h3>Engage</h3><p>Visitors get answers, book appointments and ask for a call-back. Your team follows up from the inbox and sees what&apos;s working.</p></li>
           </ol>
