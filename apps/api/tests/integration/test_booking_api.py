@@ -270,3 +270,15 @@ def test_an_emergency_is_never_answered_with_a_booking_form(client, world, chat,
 
     reply = ask(client, chat, world, "I want to book an appointment, I suddenly can't see")
     assert reply["source"] == "emergency" and reply["offer_booking"] is False
+
+
+@pytest.mark.parametrize(
+    "zone", ['zj#{3211*5975}zj', '"', "../../etc/passwd", "Africa/Lagos\x00", "Not/AZone"]
+)
+def test_odd_time_zones_are_refused_not_crashed(client, world, chat, clinic, zone):  # noqa: F811
+    """Phase 6H (ZAP active scan): an odd time zone used to reach ZoneInfo() and raise OSError."""
+    response = book(
+        client, visitor(client, world, chat), clinic["exam"], clinic["provider"].slot_starts[0],
+        time_zone=zone,
+    )
+    assert response.status_code == 422, response.text

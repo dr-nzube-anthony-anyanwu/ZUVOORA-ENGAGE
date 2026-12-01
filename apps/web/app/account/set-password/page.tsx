@@ -55,7 +55,7 @@ export default function SetPasswordPage() {
       asideTitle="Welcome to ZUVOORA Engage."
       asideText="Choose a password to sign in to your clinic's workspace."
     >
-      <form onSubmit={onSubmit} className="form">
+      <form onSubmit={onSubmit} method="post" className="form">
         <label>
           New password
           <input name="password" type="password" autoComplete="new-password" required minLength={12} />

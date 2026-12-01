@@ -237,6 +237,9 @@ HANDLERS: dict[str, Handler] = {
     "booking_cancelled": booking_cancelled,
 }
 
+# The database heartbeat (seen by /health/worker) is refreshed about once a minute.
+DB_HEARTBEAT_EVERY_SECONDS = 60
+
 # Reconciliation attempts after an unknown booking outcome: 1 min, +2 min, +7 min.
 RECONCILE_DELAYS = {1: 120, 2: 420}
 
@@ -369,6 +372,17 @@ def purge(db: Database) -> int:
         return jobs
 
 
+def record_heartbeat(db: Database) -> bool:
+    """Database heartbeat for /health/worker (Phase 6H). Never fatal."""
+    try:
+        with db.jobs_transaction() as conn:
+            conn.execute("select app_private.touch_worker_heartbeat()")
+        return True
+    except Exception:  # noqa: BLE001 - a heartbeat failure must not stop email delivery
+        log.warning("worker_heartbeat_failed")
+        return False
+
+
 def touch_heartbeat(path: str) -> None:
     """Tell the container health check this loop is alive (Phase 6, R11). Never fatal."""
     with contextlib.suppress(OSError):
@@ -394,7 +408,12 @@ def run_ops_check(db: Database, settings: Settings) -> list[str]:
     try:
         with db.jobs_transaction() as conn:
             row = conn.execute(
-                "select app_private.queue_ops_alert(%s) as findings", (settings.ops_expect_backups,)
+                "select app_private.queue_ops_alert(%s, %s, %s) as findings",
+                (
+                    settings.ops_expect_backups,
+                    settings.ai_budget_global_daily_usd,
+                    settings.ai_budget_global_monthly_usd,
+                ),
             ).fetchone()
         findings = list(row["findings"] or [])
         if findings:
@@ -441,9 +460,13 @@ def main(argv: list[str] | None = None) -> int:
     log.info("worker_started delivery=%s", settings.email_delivery)
     last_purge = 0.0
     last_schedule = 0.0
+    last_db_heartbeat = 0.0
     try:
         while True:
             touch_heartbeat(settings.worker_heartbeat_file)
+            if time.monotonic() - last_db_heartbeat > DB_HEARTBEAT_EVERY_SECONDS:
+                record_heartbeat(db)
+                last_db_heartbeat = time.monotonic()
             counts = process_batch(db, sender, settings, box, providers)
             if counts:
                 log.info("worker_batch %s", " ".join(f"{k}={v}" for k, v in sorted(counts.items())))

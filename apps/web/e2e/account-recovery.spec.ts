@@ -121,3 +121,22 @@ test("an unknown address gets the same answer and no email", async ({ page }) =>
   const search = await fetch(`${MAILPIT}/api/v1/search?query=${encodeURIComponent(`to:"${email}"`)}`);
   expect(((await search.json()) as { messages: unknown[] }).messages).toHaveLength(0);
 });
+
+test("credentials never travel in the address, even before the page's script has loaded", async ({ browser }) => {
+  // Phase 6H (ZAP baseline): a form submitted without JavaScript used GET, putting the email and
+  // password into the URL (browser history, proxy logs). The forms now use POST.
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const page = await context.newPage();
+  for (const path of ["/login", "/forgot-password"]) {
+    await page.goto(path);
+    await expect(page.locator("form.form")).toHaveAttribute("method", "post");
+  }
+  await page.goto("/login");
+  await page.getByLabel("Email").fill("nobody@example.com");
+  await page.getByLabel("Password").fill("Not-a-real-password-123");
+  await page.getByLabel("Password").press("Enter"); // a native submit, as a person would
+  await page.waitForLoadState("load");
+  expect(page.url()).not.toContain("password");
+  expect(page.url()).not.toContain("nobody");
+  await context.close();
+});

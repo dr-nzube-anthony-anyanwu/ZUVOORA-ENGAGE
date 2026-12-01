@@ -15,3 +15,28 @@ def readiness(request: Request):
     if db is not None and not db.ping():
         return JSONResponse({"status": "unavailable"}, status_code=503)
     return {"status": "ready"}
+
+
+# A worker that has not recorded its heartbeat for this long is reported as stale.
+WORKER_STALE_SECONDS = 300
+
+
+@router.get("/health/worker")
+def worker_health(request: Request):
+    """For uptime monitoring (Phase 6H): 200 while the background worker is alive, else 503.
+
+    Only a status word is returned (no timestamps, counts or names). The worker refreshes its
+    database heartbeat about once a minute; 5 minutes without one means it stopped or cannot
+    reach the database.
+    """
+    db = getattr(request.app.state, "db", None)
+    if db is None:
+        return JSONResponse({"status": "unavailable"}, status_code=503)
+    try:
+        with db.jobs_transaction() as conn:
+            age = conn.execute("select app_private.worker_heartbeat_age() as age").fetchone()["age"]
+    except Exception:  # noqa: BLE001 - any database problem means "cannot confirm"
+        return JSONResponse({"status": "unavailable"}, status_code=503)
+    if age is None or age > WORKER_STALE_SECONDS:
+        return JSONResponse({"status": "stale"}, status_code=503)
+    return {"status": "ok"}

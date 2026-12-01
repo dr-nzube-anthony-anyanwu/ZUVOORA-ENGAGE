@@ -42,7 +42,7 @@ export default function LoginPage() {
       <Suspense fallback={null}>
         <LinkNotice />
       </Suspense>
-      <form onSubmit={onSubmit} className="form">
+      <form onSubmit={onSubmit} method="post" className="form">
         <label>
           Email
           <input name="email" type="email" autoComplete="email" required maxLength={254} />

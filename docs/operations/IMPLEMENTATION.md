@@ -547,6 +547,46 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - 9.17: UptimeRobot monitors on `staging-api-engage…/health/ready` and the staging test website.
   - Key custody: Bitwarden secure note done, plus the flash drive.
 - **Stage 6G complete for staging (2026-12-01).** Production: enable the backup (backup.env, timer, `OPS_*`), add production monitors, and run a production drill in 6I, before any real data. Production backups are enabled in 6I, with a production drill before any real data.
+**6H progress (2026-12-01; plan approved by the founder with option (a): Cloudflare Access service token for the dashboard scan):**
+- **External exposure (from the founder's laptop):**
+  - nmap of the VPS (top 1000 TCP ports + 8073/3073/8173/3173/5432/6379/8333/9000): only 22, 80, 443 open. Port 25 showed "ISP SMTP block", an interception by the founder's ISP; 1.1.1.1 shows the same, so it is not the server.
+  - Direct origin access bypassing Cloudflare: HTTPS handshake refused (Authenticated Origin Pulls); HTTP only 301 → https.
+- **TLS (OpenSSL 3.5 with SECLEVEL=0):** TLS 1.2 and 1.3 OK on every host, but **TLS 1.0 is accepted** on `staging-api-engage`, `staging-engage` and `zuvoora.com`: the zone Minimum TLS Version is 1.0. The Pages test site refuses it. Fix: founder sets Minimum TLS 1.2 (zone-wide).
+- **HSTS and nosniff** are present on the API. CORS preflight from a foreign origin → 400 without `Access-Control-Allow-Origin`.
+- **Anonymous Supabase access (staging, publishable key):**
+  - all 27 public tables → 401 "permission denied"; no public function executable by `anon`; the `app_private` schema is not exposed; GraphQL is disabled;
+  - Storage: bucket list `[]`, object list `[]`, public URL → not found, anonymous upload → refused by RLS.
+- **Forged visitor address:**
+  - A client-supplied `CF-Connecting-IP` is blocked by Cloudflare (error 1000).
+  - With forged `X-Forwarded-For` / `X-Real-IP` / `True-Client-IP` / `Forwarded`, the per-IP limit still applied: frame-config 30 a minute → 29 × 403 then 6 × 429 (one earlier request counted).
+  - Per-visitor (second IP) proof: pending, via the API log during the drills.
+- **ZAP baseline (passive) on staging:** 0 FAIL.
+  - Test clinic site: 15 WARN, all on the Cloudflare Pages sample page or Cloudflare's bot script (`cf_clearance`), not our product. SRI on the loader embed is accepted (it would break clinics on every loader update; served over HTTPS from our domain).
+  - API widget frame: 5 WARN. Fixed: `Permissions-Policy` and `Cross-Origin-Resource-Policy` (same-origin; cross-origin only for `loader.js`) on every API response via `SecurityHeadersMiddleware`. COEP/COOP not added (low value for a framed widget; risk of breaking).
+- **ZAP active API scan (local copy, 84 paths / 261 URLs, unauthenticated):** 0 FAIL, 119 PASS.
+  - **Real bug found and fixed:** `POST /widget/booking` returned 500 for odd `time_zone` values (`ZoneInfo()` → OSError on Windows; ZAP labelled it SQL injection, low confidence). It was not injection. The time zone is now checked against the fixed IANA list before any lookup, and `_local()` in the email templates also falls back to UTC on ValueError/OSError. New test with 5 hostile values → 422. Mutation (old check restored) → 5 errors; restored → pass.
+  - `/health/worker` 503 locally is expected (no worker running).
+- **Alert gaps closed (ADR-044 addendum):**
+  - Migration `20261203000001_worker_heartbeat_ai_budget.sql`: `app_private.worker_heartbeat`, `touch_worker_heartbeat()` and `worker_heartbeat_age()` (engage_jobs); `ops_findings`/`queue_ops_alert` take the AI daily/monthly caps → `ai_daily_budget:<pct>` / `ai_monthly_budget:<pct>` at ≥ 80%.
+  - Worker: DB heartbeat about once a minute, caps passed to the check. Public `GET /health/worker` (200 ok / 503 stale after 5 minutes, status word only) for UptimeRobot.
+  - Tests: pgTAP 7 new (442/442); pytest 2 new. Mutation: stale threshold raised → the heartbeat test failed; restored → pass.
+- **Test totals:** pytest 636 passed, 4 skipped (640). pgTAP 442/442: run with pg_prove from a C: copy, because Docker Desktop lost its D: mount (`mkdir /run/desktop/mnt/host/d: file exists`) after a brief unavailability of the external D: drive (no Windows event logged). Ruff clean; db lint clean.
+- **6H continued (2026-12-01):**
+  - **TLS fixed by the founder:** Cloudflare zone Minimum TLS Version → 1.2. Re-checked with OpenSSL: TLS 1.0/1.1 refused (protocol version alert) on `staging-api-engage` and `staging-engage`; 1.2 OK.
+  - **ZAP baseline of the staging dashboard**, through a temporary Cloudflare Access service token (policy "Service Auth"; checked without it → 302, with it → 200; values read from a file, never printed). 61 URLs, 0 FAIL, 52 PASS, 16 WARN.
+    - **Fixed (real):** the sign-in, MFA, set-password and forgot-password forms had no `method`, so a submit before hydration or without JavaScript used GET and put email and password in the URL (ZAP "Sensitive Information in URL" on `/login?email=…`). The forms now use `method="post"`.
+      - New Playwright test: no-JS context, Enter in the password field → the URL contains neither email nor password, and both forms are POST.
+      - Mutation: `method` removed and rebuilt → failed; restored → pass.
+    - **Fixed (hardening):** `Cross-Origin-Resource-Policy: same-origin` and `Cross-Origin-Opener-Policy: same-origin` on every dashboard response (`next.config.ts`).
+    - **Known:** CSP `script-src`/`style-src 'unsafe-inline'` → R18 (nonce CSP), still open.
+    - **Accepted:**
+      - No anti-CSRF token on `/request-demo`: a Next.js Server Action, which compares Origin with Host.
+      - `?interest=` reflected: only allow-listed values, escaped by React.
+      - `/cdn-cgi/…` cookies and headers: Cloudflare's bot script.
+      - `s-maxage` on static pages: Cloudflare does not cache HTML here.
+  - **Service token removed by the founder:** policy and token deleted, local file deleted (confirmed absent). The dashboard still answers 302 to Cloudflare Access without a pass. The scan reports contain no copy of the token.
+  - **Docker Desktop** recovered D: mounts after quit + `wsl --shutdown` + start. The local Supabase stack needed `stop` and `start`.
+  - **Tests after the fixes:** pgTAP 442/442 (CLI); Playwright **24/24** (full suite, fresh build); pytest 636 passed + 4 skipped (before the web-only changes); ESLint and tsc clean.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 

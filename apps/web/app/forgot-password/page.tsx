@@ -43,7 +43,7 @@ export default function ForgotPasswordPage() {
           If an account exists for that address, a reset link is on its way. Check your inbox (and spam folder).
         </p>
       ) : (
-        <form onSubmit={onSubmit} className="form">
+        <form onSubmit={onSubmit} method="post" className="form">
           <label>
             Email
             <input name="email" type="email" autoComplete="email" required maxLength={254} />

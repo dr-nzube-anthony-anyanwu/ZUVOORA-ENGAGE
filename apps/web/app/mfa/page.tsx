@@ -82,7 +82,7 @@ export default function MfaPage() {
       ) : (
         <p>Enter the 6-digit code from your authenticator app.</p>
       )}
-      <form onSubmit={onVerify} className="form">
+      <form onSubmit={onVerify} method="post" className="form">
         <label>
           Code
           <input name="code" inputMode="numeric" pattern="[0-9]{6}" maxLength={6} autoComplete="one-time-code" required />

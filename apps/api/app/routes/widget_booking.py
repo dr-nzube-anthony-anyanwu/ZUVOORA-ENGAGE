@@ -15,7 +15,7 @@ from __future__ import annotations
 import uuid
 from datetime import UTC, datetime, timedelta
 from typing import Literal
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo
 
 import psycopg
 from fastapi import APIRouter, Depends, Request
@@ -34,7 +34,7 @@ from app.routes.widget_public import (
     _open_conversation,
     get_widget_tokens,
 )
-from app.schemas import StrictModel
+from app.schemas import _TIMEZONES, StrictModel
 from app.services import entitlements
 from app.services.scheduling.base import (
     Attendee,
@@ -116,10 +116,10 @@ class BookIn(SlotsIn):
     @field_validator("time_zone")
     @classmethod
     def _zone(cls, value: str) -> str:
-        try:
-            ZoneInfo(value)
-        except (ZoneInfoNotFoundError, ValueError) as exc:
-            raise ValueError("unknown time zone") from exc
+        # A fixed list of real IANA names, checked BEFORE any lookup: ZoneInfo() turns the text
+        # into a file path, and odd characters made it raise OSError (500) on Windows (ZAP, 6H).
+        if value not in _TIMEZONES:
+            raise ValueError("unknown time zone")
         return value
 
     @field_validator("start")

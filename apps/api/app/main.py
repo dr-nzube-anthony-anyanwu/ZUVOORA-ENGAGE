@@ -7,7 +7,11 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import errors
 from app.config import get_settings
 from app.db import Database
-from app.middleware import BodySizeLimitMiddleware, install_proxy_headers
+from app.middleware import (
+    BodySizeLimitMiddleware,
+    SecurityHeadersMiddleware,
+    install_proxy_headers,
+)
 from app.routes.analytics import platform_router as analytics_platform_router
 from app.routes.analytics import router as analytics_router
 from app.routes.appointments import router as appointments_router
@@ -111,6 +115,8 @@ app.add_middleware(
     allow_methods=["GET", "POST", "PATCH", "OPTIONS"],
     allow_headers=["Content-Type", "Authorization", "X-Request-ID"],
 )
+# Permissions-Policy and Cross-Origin-Resource-Policy on every response (Phase 6H).
+app.add_middleware(SecurityHeadersMiddleware)
 # Outermost: cap request bodies (10 MB upload + multipart overhead) before anything parses them.
 app.add_middleware(BodySizeLimitMiddleware, max_bytes=MAX_UPLOAD_BYTES + 256 * 1024)
 # Outermost of all: the visitor's address from X-Forwarded-For, trusted only when the request

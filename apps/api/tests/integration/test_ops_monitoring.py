@@ -78,3 +78,30 @@ def test_the_alert_never_carries_clinic_or_patient_data():
     assert "2 background job(s) failed permanently" in email.text
     assert "85 emails have been sent today" in email.text
     assert "production" in email.subject
+
+
+# ----- worker health for uptime monitoring (Phase 6H) -------------------------------------------
+def test_worker_health_follows_the_database_heartbeat(client, admin_db):
+    admin_db.execute("delete from app_private.worker_heartbeat")
+    stale = client.get("/health/worker")
+    assert stale.status_code == 503 and stale.json() == {"status": "stale"}
+
+    assert worker.record_heartbeat(client.app.state.db) is True
+    fresh = client.get("/health/worker")
+    assert fresh.status_code == 200 and fresh.json() == {"status": "ok"}
+
+    admin_db.execute(
+        "update app_private.worker_heartbeat set seen_at = now() - interval '6 minutes'"
+    )
+    old = client.get("/health/worker")
+    assert old.status_code == 503 and old.json() == {"status": "stale"}
+    admin_db.execute("delete from app_private.worker_heartbeat")
+
+
+def test_ai_budget_findings_are_explained_in_the_alert():
+    from app.services.email_templates import ops_alert
+
+    findings = ["ai_daily_budget:85", "ai_monthly_budget:90"]
+    email = ops_alert(("ops@example.com",), "staging", findings)
+    assert "85% of the platform's daily limit" in email.text
+    assert "90% of the platform's monthly limit" in email.text

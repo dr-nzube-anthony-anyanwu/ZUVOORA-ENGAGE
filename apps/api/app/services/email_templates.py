@@ -27,7 +27,7 @@ def _html(
 def _local(moment: datetime, timezone: str) -> str:
     try:
         zone = ZoneInfo(timezone)
-    except ZoneInfoNotFoundError:
+    except (ZoneInfoNotFoundError, ValueError, OSError):
         zone = ZoneInfo("UTC")
     return moment.astimezone(zone).strftime("%A %d %B %Y, %H:%M ") + zone.key
 
@@ -280,6 +280,11 @@ OPS_FINDING_TEXT = {
     "emails that could not be sent). See app_private.jobs.",
     "emails_today": "{n} emails have been sent today. The Resend Free plan allows 100 a day, "
     "shared with sign-in emails.",
+    "ai_daily_budget": "AI spending today has reached {n}% of the platform's daily limit. At 100% "
+    "the assistant stops using AI until tomorrow (facts, emergency guidance and call-backs "
+    "continue).",
+    "ai_monthly_budget": "AI spending this month has reached {n}% of the platform's monthly "
+    "limit. At 100% the assistant stops using AI until next month.",
 }
 
 

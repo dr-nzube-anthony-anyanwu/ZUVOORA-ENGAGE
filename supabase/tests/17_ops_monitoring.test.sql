@@ -3,7 +3,7 @@ begin;
 create extension if not exists pgtap with schema extensions;
 set local search_path = extensions, public;
 
-select plan(16);
+select plan(23);
 
 grant engage_app to postgres with inherit false, set true;
 grant engage_jobs to postgres with inherit false, set true;
@@ -83,6 +83,33 @@ set local role engage_app;
 select throws_ok('select app_private.queue_ops_alert(true)', '42501', null,
   'the dashboard/API role cannot run the check');
 reset role;
+
+
+-- 17-20 (6H): the worker heartbeat; the worker role records it, nobody reads the table directly.
+delete from app_private.worker_heartbeat;
+set local role engage_jobs;
+select is(app_private.worker_heartbeat_age(), null::integer, 'no heartbeat yet: unknown age');
+select lives_ok('select app_private.touch_worker_heartbeat()', 'the worker role records a heartbeat');
+select ok(app_private.worker_heartbeat_age() between 0 and 5, 'a fresh heartbeat is seconds old');
+select throws_ok('select seen_at from app_private.worker_heartbeat', '42501', null,
+  'the worker role cannot read the heartbeat table directly');
+reset role;
+
+-- 21-23 (6H): AI spend at 80% or more of the daily or monthly cap is reported.
+delete from app_private.jobs;
+delete from app_private.backup_runs;
+select pg_temp.backup(1, 1000, 1000);
+insert into public.tenants (id, legal_name, display_name, status) values
+  ('17000000-0000-4000-8000-00000000000a', 'Ops Test Ltd', 'Ops Test', 'active');
+insert into public.usage_events (tenant_id, feature, provider, model, tier, prompt_tokens,
+  completion_tokens, cost_usd)
+values ('17000000-0000-4000-8000-00000000000a', 'chat', 'fake', 'm', 'standard', 10, 10, 0.17);
+select ok(not exists (select 1 from unnest(app_private.ops_findings(true, 1.00, 100.00)) f
+                       where f like 'ai_%'), 'spend well under both caps: quiet');
+select ok('ai_daily_budget:85' = any(app_private.ops_findings(true, 0.20, 100.00)),
+  'daily spend at 85% of the cap is reported with its percentage');
+select ok('ai_monthly_budget:85' = any(app_private.ops_findings(true, 1.00, 0.20)),
+  'monthly spend at 85% of the cap is reported');
 
 select * from finish();
 rollback;

@@ -83,3 +83,40 @@ def install_proxy_headers(app, settings) -> None:  # noqa: ANN001 - FastAPI app,
 
     if settings.trusted_proxies:
         app.add_middleware(ProxyHeadersMiddleware, trusted_hosts=settings.trusted_proxies)
+
+
+# ----- response hardening headers (Phase 6H, ZAP baseline findings) ------------------------------
+PERMISSIONS_POLICY = (
+    "camera=(), microphone=(), geolocation=(), payment=(), usb=(), serial=(), bluetooth=(), "
+    "hid=(), midi=(), display-capture=(), browsing-topics=()"
+)
+# Clinic websites load the widget loader with <script src>; everything else is for our own pages.
+CROSS_ORIGIN_PATHS = frozenset({"/widget/v1/loader.js"})
+
+
+class SecurityHeadersMiddleware:
+    """Adds Permissions-Policy (no camera, microphone, location, payments, …) and
+    Cross-Origin-Resource-Policy to every response. CORP is `same-origin` except for the public
+    widget loader (`cross-origin`). CORS requests are unaffected by CORP."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        corp = b"cross-origin" if scope.get("path") in CROSS_ORIGIN_PATHS else b"same-origin"
+
+        async def with_headers(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                headers = [
+                    (k, v) for k, v in message.get("headers", [])
+                    if k.lower() not in (b"permissions-policy", b"cross-origin-resource-policy")
+                ]
+                headers.append((b"permissions-policy", PERMISSIONS_POLICY.encode()))
+                headers.append((b"cross-origin-resource-policy", corp))
+                message = {**message, "headers": headers}
+            await send(message)
+
+        await self.app(scope, receive, with_headers)
