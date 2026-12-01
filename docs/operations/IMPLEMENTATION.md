@@ -526,7 +526,14 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - Cause, confirmed in the rclone v1.76.0 source: before uploading, `NewFs` HEADs the destination path; with a write-only key that returns 403, the fallback listing is also refused, and rclone then assumes the path is a file. Only `--s3-no-head-object` or a trailing `/` skips that check (`--s3-no-head` does not).
   - Reproduced locally with a write-only S3 identity (SeaweedFS 3.97, `Write` only; `ls` → 403): the old flags gave the identical error. With `--s3-no-head-object` and a trailing `/`, both files uploaded, and the write-only key still could not read or delete them (403).
   - The fix is in `backup.sh`; shellcheck is clean. Nothing was recorded in `backup_runs` for the failed run, as designed.
-- Next: guide 9.14–9.17 on staging. Production backups are enabled in 6I, with a production drill before any real data.
+- **First successful staging backup (2026-12-01 06:55 UTC, founder, after `git pull` of `5dccbb3`):** `backup OK`: database 616,585 bytes (encrypted), 2 stored files (82,136 bytes encrypted), disk 5%; uploaded to B2 with the write-only key and recorded in `backup_runs`. Duration 24 s.
+- **CI red on `5dccbb3` (web `npm audit`):** a new critical advisory GHSA-ghv9-86vm-4v8m (cross-spawn < 7.1.0: command injection on Windows when spawning batch files), reached only through ESLint (dev tool). It is not in the dashboard runtime or the widget, and CI and the server run Linux. The fixed 7.1.x releases were only 2–3 days old, against the two-week rule.
+  - **Founder decision (2026-12-01): upgrade now**, as a recorded exception to the two-week rule.
+  - Extra checks before upgrading:
+    - 7.1.2 was published by the same sole long-time maintainer, with an npm approval step and a registry signature.
+    - The code diff against 7.0.6 contains only batch-file escaping hardening (line breaks refused, `%` handling, `/e:on /v:off`): no new dependencies, no network calls, no install-time scripts. Its `prepare: husky` does not run for consumers.
+  - `npm audit fix --ignore-scripts` changed 3 lockfile lines (cross-spawn 7.0.6 → 7.1.2 only). `npm audit` reports 0 vulnerabilities; lint, typecheck and build pass. The widget and root lockfiles do not contain cross-spawn.
+- Next: timer on, ops alert settings, 9.16 drill from B2, 9.17 monitors. Production backups are enabled in 6I, with a production drill before any real data.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 
