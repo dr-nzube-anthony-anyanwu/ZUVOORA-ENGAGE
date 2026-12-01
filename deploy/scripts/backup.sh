@@ -153,16 +153,20 @@ if [[ -n "$LOCAL_TARGET" ]]; then
   docker run --rm -v "$WORK/out:/data:ro" -v "$LOCAL_TARGET:/target" "$RCLONE_IMAGE" \
     copy /data "/target/$PREFIX" --no-check-dest -q || die "upload (local test target) failed"
 else
-  # Write-only key: no listing, no HEAD after upload (--s3-no-check-bucket, --no-check-dest,
-  # --s3-no-head). Object Lock (bucket default retention) protects each object for 30 days.
+  # Write-only key: it may not list, HEAD or read. --s3-no-check-bucket (no bucket check),
+  # --no-check-dest (no listing), --s3-no-head (no HEAD after upload), and --s3-no-head-object
+  # plus the trailing "/" (otherwise rclone HEADs the destination, gets 403, cannot list either
+  # and wrongly concludes "is a file not a directory"; seen on staging 2026-12-01).
+  # Object Lock (bucket default retention) protects each object for 30 days.
   RCLONE_CONFIG_B2_TYPE=s3 RCLONE_CONFIG_B2_PROVIDER=Other \
   RCLONE_CONFIG_B2_ENDPOINT="https://$B2_ENDPOINT" \
   RCLONE_CONFIG_B2_ACCESS_KEY_ID="$B2_KEY_ID" RCLONE_CONFIG_B2_SECRET_ACCESS_KEY="$B2_APPLICATION_KEY" \
   docker run --rm -v "$WORK/out:/data:ro" \
     -e RCLONE_CONFIG_B2_TYPE -e RCLONE_CONFIG_B2_PROVIDER -e RCLONE_CONFIG_B2_ENDPOINT \
     -e RCLONE_CONFIG_B2_ACCESS_KEY_ID -e RCLONE_CONFIG_B2_SECRET_ACCESS_KEY \
-    "$RCLONE_IMAGE" copy /data "b2:$B2_BUCKET/$PREFIX" \
-    --s3-no-check-bucket --no-check-dest --s3-no-head --retries 3 -q || die "upload to B2 failed"
+    "$RCLONE_IMAGE" copy /data "b2:$B2_BUCKET/$PREFIX/" \
+    --s3-no-check-bucket --s3-no-head-object --no-check-dest --s3-no-head --retries 3 -q \
+    || die "upload to B2 failed"
 fi
 
 # ----- 5. record ------------------------------------------------------------------------------

@@ -517,7 +517,16 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - pgTAP 435/435 (16 new in `17_ops_monitoring`); mutation check: 26 h rule weakened to 260 h → 5 failures; restored → pass. `db lint` clean (one type warning fixed).
   - pytest 628 passed, 4 skipped (632 collected; 4 new in `test_ops_monitoring.py`); Ruff clean (incl. `deploy/backup/*.py`); shellcheck clean at warning level.
   - Found: Supabase Storage refuses non-ASCII object names (HTTP 400), so archive paths are plain.
-- Next: commit, CI, migration to staging and production (dry run first), release v0.6.5, then guide 9.14–9.17 on staging. Production backups are enabled in 6I, with a production drill before any real data.
+- Commit `86715d2`; CI green, including the new Linux "Backup and restore drill" step (success) and shellcheck. Migration `20261202000001_ops_monitoring` applied to **staging** and **production** after a dry run listing only it; `migration list` 20/20 local = remote on both; `db lint --linked` clean on both.
+- Tag **`v0.6.5`**; images workflow success. Digests:
+  - `zuvoora-engage-api@sha256:34604b1918f016d988bcad4de8abb6360d8c1d92201a2cf63b8dfb9bc893d14b`
+  - `zuvoora-engage-web-staging@sha256:62fe50eac73d40d8095ff65054a2ebaeaf4d3e9e6c945c1bc31a8dd51cc285ec`
+  - `zuvoora-engage-web-production@sha256:accce245e0db04f46b3a5999c2b718353552182c0af00462f854fc6dc98a135d`
+- **First staging backup run (2026-12-01, founder): steps 1–3 succeeded on real staging data** (database dump, 2 stored files / 65,817 bytes, manifest), **upload failed**: rclone "Failed to create file system … is a file not a directory".
+  - Cause, confirmed in the rclone v1.76.0 source: before uploading, `NewFs` HEADs the destination path; with a write-only key that returns 403, the fallback listing is also refused, and rclone then assumes the path is a file. Only `--s3-no-head-object` or a trailing `/` skips that check (`--s3-no-head` does not).
+  - Reproduced locally with a write-only S3 identity (SeaweedFS 3.97, `Write` only; `ls` → 403): the old flags gave the identical error. With `--s3-no-head-object` and a trailing `/`, both files uploaded, and the write-only key still could not read or delete them (403).
+  - The fix is in `backup.sh`; shellcheck is clean. Nothing was recorded in `backup_runs` for the failed run, as designed.
+- Next: guide 9.14–9.17 on staging. Production backups are enabled in 6I, with a production drill before any real data.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 
