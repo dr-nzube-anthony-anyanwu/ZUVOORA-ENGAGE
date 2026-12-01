@@ -533,7 +533,20 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
     - 7.1.2 was published by the same sole long-time maintainer, with an npm approval step and a registry signature.
     - The code diff against 7.0.6 contains only batch-file escaping hardening (line breaks refused, `%` handling, `/e:on /v:off`): no new dependencies, no network calls, no install-time scripts. Its `prepare: husky` does not run for consumers.
   - `npm audit fix --ignore-scripts` changed 3 lockfile lines (cross-spawn 7.0.6 → 7.1.2 only). `npm audit` reports 0 vulnerabilities; lint, typecheck and build pass. The widget and root lockfiles do not contain cross-spawn.
-- Next: timer on, ops alert settings, 9.16 drill from B2, 9.17 monitors. Production backups are enabled in 6I, with a production drill before any real data.
+- CI green on `8eab67a` (both workflows).
+- **Staging timer on (founder, 2026-12-01):** `engage-backup@staging.timer` enabled; next run Wed 2026-12-02 02:37 CET (01:37 UTC, within the 15-minute random delay). `OPS_ALERT_EMAIL` and `OPS_EXPECT_BACKUPS=true` were set in the staging env (the address is also in the staging allow-list) and staging was redeployed with `--current`: "Deployed staging".
+- **9.16 restore drill PASSED (2026-12-01, founder's laptop, Claude ran it):**
+  - The founder downloaded the 3 objects of backup `staging/2026/12/20261201T065505Z` from the B2 web UI. Sizes matched the server log to the byte: database 616,585, files 82,136, manifest 2,645.
+  - Key: the founder's flash drive (`E:`), read only by `age`, never displayed or copied.
+  - `restore-check.sh` → **RESTORE CHECK PASSED in 46 s**: fingerprints match; restored in 6 s; 70 tables / 424 rows identical to the manifest; last migration `20261202000001`; RLS on every public table; 96 policies; 5 sign-in accounts; latest audit event 2026-11-29 12:36 UTC; 2 stored files (65,817 bytes), every SHA-256 checked against the index and the restored `storage.objects`. No scratch container left.
+  - Measured recovery (download about 5 minutes plus check 46 s) is far inside the 4-hour RTO target.
+  - Found and fixed: `restore-check.sh` passed Git Bash `/d/...` paths to the Windows `age.exe`; it now converts them with `cygpath -m` (shellcheck clean).
+  - Key custody: the founder's key was found only at `D:\Documents` (external SSD, always connected) plus the flash drive. Advised the flash drive (kept unplugged) and a Bitwarden secure note, then removing the D: copy.
+- **Founder-reported (2026-12-01; no screenshots received):**
+  - 9.14: B2 Object Lock default retention Governance 30 days; lifecycle rule hide after 31 days, delete 1 day later.
+  - 9.17: UptimeRobot monitors on `staging-api-engage…/health/ready` and the staging test website.
+  - Key custody: Bitwarden secure note done, plus the flash drive.
+- **Stage 6G complete for staging (2026-12-01).** Production: enable the backup (backup.env, timer, `OPS_*`), add production monitors, and run a production drill in 6I, before any real data. Production backups are enabled in 6I, with a production drill before any real data.
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 

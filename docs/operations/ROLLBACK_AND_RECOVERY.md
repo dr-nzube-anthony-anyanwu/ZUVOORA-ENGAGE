@@ -3,8 +3,8 @@
 Part of [PHASE6_DEPLOYMENT_PLAN.md](PHASE6_DEPLOYMENT_PLAN.md) (stages 6G and 6I).
 
 **Status: rollback scripts built in 6A (2026-11-25; `deploy.sh` also rolls back automatically when a health check fails); backups, restore check and operations alerts built in 6G (2026-11-29, ADR-044).** The
-cycle was proven locally; the first real drill (a staging backup from B2) will be recorded in
-`IMPLEMENTATION.md`. Do not rely on production backups until a production drill is recorded.
+cycle was proven locally and in CI; the first real drill (staging backup from B2, 2026-12-01) passed in 46 s
+and is recorded in `IMPLEMENTATION.md`. Do not rely on production backups until a production drill is recorded.
 
 ## 1. Targets for the pilot (to be confirmed by the founder)
 

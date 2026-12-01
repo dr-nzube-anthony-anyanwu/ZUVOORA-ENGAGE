@@ -32,6 +32,8 @@ done
 [[ -n "$PY" ]] || { echo "python 3 is required" >&2; exit 2; }
 export MSYS_NO_PATHCONV=1  # Git Bash: keep container paths as written
 native() { if command -v cygpath >/dev/null; then cygpath -w "$1"; else printf '%s' "$1"; fi; }
+# Windows tools (age.exe, python.exe) do not understand /d/... paths once conversion is off.
+if command -v cygpath >/dev/null; then FOLDER="$(cygpath -m "$FOLDER")"; KEY="$(cygpath -m "$KEY")"; fi
 
 say() { printf '%s %s\n' "$(date +%H:%M:%S)" "$*"; }
 die() { say "RESTORE CHECK FAILED: $*" >&2; exit 1; }

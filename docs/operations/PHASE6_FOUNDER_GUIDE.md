@@ -45,12 +45,12 @@ accounts, your money or your secrets.
 
 | # | Task | Time | Where in this guide |
 |---|---|---|---|
-| 1 | **9.14** Backblaze: 30-day lock and clean-up rule | 5 min | Part 9, step 9.14 |
-| 2 | **9.15** Switch on the nightly backup for staging (after Claude releases v0.6.5) | 20 min | Part 9, step 9.15 |
-| 3 | **9.16** Restore drill with your private key (on this laptop, with Claude) | 20 min | Part 9, step 9.16 |
-| 4 | **9.17** UptimeRobot monitors for staging | 5 min | Part 9, step 9.17 |
+| 1 | ✅ **9.14** Backblaze: 30-day lock and clean-up rule | 5 min | Part 9, step 9.14 |
+| 2 | ✅ **9.15** Switch on the nightly backup for staging (after Claude releases v0.6.5) | 20 min | Part 9, step 9.15 |
+| 3 | ✅ **9.16** Restore drill with your private key (on this laptop, with Claude) | 20 min | Part 9, step 9.16 |
+| 4 | ✅ **9.17** UptimeRobot monitors for staging | 5 min | Part 9, step 9.17 |
 
-Stage 6F (9.9–9.13) is complete (29 Nov).
+Stage 6F (9.9–9.13) is complete (29 Nov). Stage 6G (9.14–9.17) is complete for staging (1 Dec): nightly backups, alerts, the restore drill passed, monitors on.
 
 **Later (Claude will tell you when):** official email addresses (6.2b, optional), making the
 GitHub images public (6.8b), putting secrets on the server (Part 7), web addresses and the
