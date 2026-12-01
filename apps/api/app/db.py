@@ -33,7 +33,12 @@ class Database:
             conninfo=settings.database_url.get_secret_value(),
             min_size=settings.db_pool_min_size,
             max_size=settings.db_pool_max_size,
-            kwargs={"row_factory": dict_row, "autocommit": False},
+            kwargs={
+                "row_factory": dict_row,
+                "autocommit": False,
+                "connect_timeout": settings.db_connect_timeout_seconds,
+            },
+            timeout=settings.db_pool_timeout_seconds,
             open=False,
             name="engage_api",
         )
@@ -75,13 +80,14 @@ class Database:
             yield conn
 
     @contextmanager
-    def jobs_transaction(self) -> Iterator[psycopg.Connection]:
+    def jobs_transaction(self, timeout: float | None = None) -> Iterator[psycopg.Connection]:
         """One transaction as the scheduled-jobs role (engage_jobs, ADR-031).
 
         No user and no tenant context: the role can only execute the narrow app_private job
-        functions granted to it; it has no direct table access.
+        functions granted to it; it has no direct table access. `timeout` overrides the pool's
+        wait for a connection (health checks use a short one).
         """
-        with self._pool.connection() as conn, conn.transaction():
+        with self._pool.connection(timeout=timeout) as conn, conn.transaction():
             conn.execute("select set_config('request.jwt.claims', '', true)")
             conn.execute("set local role engage_jobs")
             yield conn

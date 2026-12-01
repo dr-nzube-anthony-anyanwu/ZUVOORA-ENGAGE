@@ -559,7 +559,7 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
 - **Forged visitor address:**
   - A client-supplied `CF-Connecting-IP` is blocked by Cloudflare (error 1000).
   - With forged `X-Forwarded-For` / `X-Real-IP` / `True-Client-IP` / `Forwarded`, the per-IP limit still applied: frame-config 30 a minute → 29 × 403 then 6 × 429 (one earlier request counted).
-  - Per-visitor (second IP) proof: pending, via the API log during the drills.
+  - Per-visitor proof: the staging API log records frame-config requests under the founder's real public address (Cloudflare `CF-Connecting-IP`), not Cloudflare's or Caddy's, so limits apply per visitor. Privacy note: API logs therefore hold visitor IP addresses (Docker log rotation 10 MB × 3); covered in the privacy notice and the R17 retention review.
 - **ZAP baseline (passive) on staging:** 0 FAIL.
   - Test clinic site: 15 WARN, all on the Cloudflare Pages sample page or Cloudflare's bot script (`cf_clearance`), not our product. SRI on the loader embed is accepted (it would break clinics on every loader update; served over HTTPS from our domain).
   - API widget frame: 5 WARN. Fixed: `Permissions-Policy` and `Cross-Origin-Resource-Policy` (same-origin; cross-origin only for `loader.js`) on every API response via `SecurityHeadersMiddleware`. COEP/COOP not added (low value for a framed widget; risk of breaking).
@@ -599,6 +599,35 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
 - **Drill 1 attempt (2026-12-01): v0.6.6 deployed on staging** ("Deployed staging", all 4 containers healthy, smoke checks passed).
   - The new UptimeRobot monitor `/health/worker` went DOWN immediately with "HTTP 405 – Method Not Allowed" (Ashburn, confirmed by a second provider): UptimeRobot sends HEAD, and FastAPI `@router.get` routes answered 405 to HEAD on every `/health/*` endpoint. GET answered 200 "ok" throughout.
   - Fix: `/health/live`, `/health/ready` and `/health/worker` accept GET and HEAD; new test. The drill will be repeated after v0.6.7.
+- **v0.6.7:** commit `42567c1`, CI green, images workflow success.
+  - The founder confirmed the 9.17 "Engage staging API" monitor (`/health/ready`) had also been DOWN from the same 405, most likely since it was created. Uptime monitoring was therefore not effective until this release.
+  - Digests:
+    - `zuvoora-engage-api@sha256:fc99ed523697bb57070aa67a70f0cf766ec091bd3b32315cf0fa91100cbef813`
+    - `zuvoora-engage-web-staging@sha256:6ece02200d009b9f14531a4091bc1c24a69872e299c16777dae17016da9b62a2`
+    - `zuvoora-engage-web-production@sha256:2cd7d473b784b8bd2efbf9eec4db4b3dfad5592ba869a8aaa80ced4b0a67c1aa`
+- **Failure drills on staging (2026-12-01, v0.6.7, founder ran the commands, Claude checked from outside):**
+  - **Worker stopped** (`docker stop engage-staging-worker-1`): UptimeRobot "Engage staging worker" DOWN email; after `docker start`, an UP email. All three monitors Up after v0.6.7.
+  - **Database unreachable:** a temporary `iptables` REJECT in `DOCKER-USER` for the staging subnets (10.73.10.0/24, 10.73.11.0/24) on ports 5432/6543.
+    - `/health/ready` → 503 "unavailable" immediately; the widget loader stayed 200; DOWN emails arrived.
+    - **Finding:** `/health/worker` and chat requests hung for more than 20 s (pool wait 30 s by default).
+    - After removing the rule (`DOCKER-USER` empty again), everything recovered by itself: ready/worker 200, chat 200.
+    - Fix prepared for the next release: pool wait 10 s (`DB_POOL_TIMEOUT_SECONDS`), connect timeout 5 s (`DB_CONNECT_TIMEOUT_SECONDS`), `/health/worker` waits 3 s; test added.
+  - **AI unreachable:** `OPENROUTER_BASE_URL=https://10.255.255.1/api/v1` appended to the staging env (verified in the container).
+    - An FAQ question was still answered from the published FAQ (no AI needed).
+    - "Tell me more about the comprehensive eye examination" → `ai_model_error kind=timeout tier=standard` → the honest fallback plus the call-back form; no hang, crash or invented answer.
+  - **Email key broken:** `RESEND_API_KEY=re_drill_invalid_key` appended.
+    - The call-back alert to clinic staff was `email_suppressed reason=allowlist recipients=5`: staging sends only to allow-listed addresses, so Resend was never contacted.
+    - A test booking with the founder's allow-listed Gmail → `job_failed kind=booking_confirmation error=http_401 now=dead`; no Engage email (as designed: a 401 is permanent, not retried).
+    - Test lines removed and staging redeployed (`OPENROUTER_BASE_URL` back to the default, key prefix `re_`). On worker start the ops check emailed **"ZUVOORA Engage staging: needs attention (1)"** for the dead job: received.
+    - The test booking was cancelled in Cal.com by the founder.
+- **Upload and isolation checks on staging (2026-12-01, v0.6.7, founder in the browser):**
+  - **Virus scanner:** inside the staging API container, ClamAV returned `clean=False, signature='Eicar-Test-Signature'` for the EICAR test string and `clean=True` for clean content.
+  - **Hostile uploads** (synthetic files, ZUVOORA Demo Eye Clinic → Documents), all refused and nothing stored:
+    - PDF with JavaScript → "The PDF contains scripts or automatic actions, which are not allowed."
+    - Word file with macros → "Documents with macros are not allowed."
+    - Word zip bomb → "The document is too large or complex to process safely."
+  - **Cross-clinic access:** a second clinic "Test Clinic B" was created in the platform console. Signed in as the demo clinic's receptionist (Edge, separate session), opening `/clinics/<Clinic B id>/documents` → **404 "This page could not be found."** The route exists; the 404 comes from the access check (`lib/clinic.ts` maps 403/404 from the API to `notFound()`), so another clinic's existence is not revealed.
+- **v0.6.8 (fail fast in a database outage):** the API pool waits at most 10 s for a connection (`DB_POOL_TIMEOUT_SECONDS`, was psycopg_pool's 30 s), new connections give up after 5 s (`DB_CONNECT_TIMEOUT_SECONDS`), and `/health/worker` waits 3 s. Before the commit: `ruff check .` clean; `pytest` 638 passed, 4 skipped, 0 failed (local stack).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 

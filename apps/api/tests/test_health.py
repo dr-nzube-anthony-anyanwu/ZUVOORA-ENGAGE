@@ -31,3 +31,14 @@ def test_health_endpoints_answer_head_requests():
     """Phase 6H: uptime monitors often use HEAD; it must not be 405 (a false "down")."""
     assert client.head("/health/live").status_code == 200
     assert client.head("/health/ready").status_code in (200, 503)
+
+
+def test_database_waits_are_short():
+    """Phase 6H drill: in a database outage requests must fail fast, not hang for 30 s."""
+    from app.config import Settings
+    from app.db import Database
+
+    settings = Settings(_env_file=None, database_url="postgresql://u:p@127.0.0.1:1/x")
+    db = Database(settings)
+    assert db._pool.timeout == 10.0
+    assert db._pool.kwargs["connect_timeout"] == 5

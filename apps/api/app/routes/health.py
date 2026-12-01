@@ -33,7 +33,7 @@ def worker_health(request: Request):
     if db is None:
         return JSONResponse({"status": "unavailable"}, status_code=503)
     try:
-        with db.jobs_transaction() as conn:
+        with db.jobs_transaction(timeout=3) as conn:  # answer quickly in an outage
             age = conn.execute("select app_private.worker_heartbeat_age() as age").fetchone()["age"]
     except Exception:  # noqa: BLE001 - any database problem means "cannot confirm"
         return JSONResponse({"status": "unavailable"}, status_code=503)

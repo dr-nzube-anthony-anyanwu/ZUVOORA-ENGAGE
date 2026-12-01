@@ -36,6 +36,11 @@ class Settings(BaseSettings):
     database_url: SecretStr | None = None
     db_pool_min_size: int = 1
     db_pool_max_size: int = 10
+    # Fail fast in a database outage (Phase 6H drill): a request waits at most this long for a
+    # pooled connection (psycopg_pool's default is 30 s), and a new connection gives up after
+    # DB_CONNECT_TIMEOUT_SECONDS, so requests do not pile up and recovery is quick.
+    db_pool_timeout_seconds: float = Field(default=10.0, ge=1, le=60)
+    db_connect_timeout_seconds: int = Field(default=5, ge=1, le=60)
 
     openrouter_api_key: SecretStr | None = None
     openrouter_base_url: str = "https://openrouter.ai/api/v1"
