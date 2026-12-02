@@ -15,6 +15,14 @@ Security is a release requirement, not a final polish task. This is a practical 
 10. Persistent idempotent jobs and verified webhooks.
 11. Audit events for privileged actions.
 12. Backups, restore drills, monitoring and incident response.
+13. Malware scanning of every upload (ClamAV), failing closed: no scanner, no upload.
+14. Edge protection: Cloudflare in front of the server (Full strict TLS with an Origin CA
+    certificate, Authenticated Origin Pulls), only ports 22, 80 and 443 open, no container port
+    published.
+15. Logs without personal data: no message text, no query strings in proxy logs, outgoing-request
+    URLs never logged (`httpx` held at WARNING); checked with `deploy/scripts/log-review.sh`.
+16. Automatic deletion of personal data past its retention period (ADR-045; periods provisional
+    until the legal review).
 
 ## Tenant isolation tests
 - Anonymous user cannot query private tables.
@@ -29,6 +37,8 @@ Administrative assistant only. No diagnosis, prescription, treatment plan or fal
 
 ## CI security gates
 Ruff, pytest, ESLint, type checks, Gitleaks, Semgrep, dependency audit, Trivy, RLS negative tests, OWASP ZAP on staging and AI adversarial evaluation.
+
+On every push: the `quality-and-security-baseline` and `security-scans` workflows. On every release tag: the `images` workflow builds, Trivy-scans (HIGH/CRITICAL with a fix fail the build) and secret-scans the container images before publishing them by digest. The OWASP ZAP baseline and active API scans were run against staging in stage 6H (0 FAIL).
 
 ## Privacy and incidents
 Map controller/processor roles, subprocessors, retention, data requests and cross-border processing. Review Nigeria Data Protection Act 2023 and NDPC guidance with qualified counsel; assess destination-market laws before expansion. For suspected exposure, contain, preserve evidence, assess affected data, engage privacy/legal lead, follow applicable notification obligations and independently retest.

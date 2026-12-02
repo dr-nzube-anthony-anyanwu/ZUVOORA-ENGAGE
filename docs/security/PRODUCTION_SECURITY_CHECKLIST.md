@@ -8,7 +8,7 @@ and date, or the pilot waits. Finding IDs (R1–R21) refer to
 **Status: no box is ticked yet.** This checklist does not amount to a certification or a statement
 of legal compliance.
 
-## Evidence review (Claude, 2026-12-01, end of 6H, staging on v0.6.7/v0.6.8)
+## Evidence review (Claude, 2026-12-01, end of 6H; updated 2026-12-03 during 6I, both environments on v0.6.10)
 
 Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in IMPLEMENTATION.md;
 **6I** = done on staging, repeat on production in 6I; **ACCEPTED** = founder risk acceptance recorded; **CHECK** = a quick founder check is needed;
@@ -32,30 +32,30 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 14 | TLS 1.2, HSTS, grade A | OK | TLS 1.0/1.1 refused, TLS 1.2 accepted, HSTS 2 years with includeSubDomains (6H, production 2026-12-02). SSL Labs (2026-12-02): `engage.zuvoora.com` and `api-engage.zuvoora.com` **A+** on every endpoint. |
 | 15 | Real visitor IP (R2) | OK | Forged XFF/X-Real-IP/Forwarded ignored; forged CF-Connecting-IP blocked by Cloudflare; API logs the visitor's real address. |
 | 16 | Bot challenges, webhooks (R19) | OK | Bot Fight Mode off (8.8); genuine signed Cal.com webhooks applied (9.11). |
-| 17 | Access on staging; /docs 404 (R14) | 6I | Staging dashboard behind Cloudflare Access (302 without a pass); `/docs` 404 on staging. Check production in 6I. |
-| 18 | CORS | 6I | Foreign-origin preflight → 400 on staging; the API refuses non-https or wildcard origins outside dev. |
+| 17 | Access on staging; /docs 404 (R14) | OK | Staging dashboard behind Cloudflare Access (302 without a pass). `/docs`, `/openapi.json`, `/redoc` 404 on staging and production (2026-12-02). Production dashboard is public by design (sign-in, MFA for admins). |
+| 18 | CORS | OK | Foreign-origin preflight → 400 on staging and production (2026-12-02); the API refuses non-https or wildcard origins outside dev. |
 | 19 | Upload limits, timeouts (R9) | OK | API 10 MB, Caddy 12 MB, Cloudflare 100 MB; AI vision deadline must stay below the 100 s proxy limit (config check). |
 | 20 | Secrets storage | OK | Bitwarden + root:600 env files (preflight enforces); gitleaks in CI; CI has no secrets other than `GITHUB_TOKEN`. |
 | 21 | Staging ≠ production secrets | OK | `preflight.sh production` → Preflight OK (2026-12-02), which fails if any secret matches staging (compared by hash). |
 | 22 | New Supabase keys, legacy JWT off | OK | Production uses `sb_secret_`/`sb_publishable_` (preflight OK, 2026-12-02); legacy JWT-based API keys disabled on the production project (founder, 2026-12-02); Auth signs ES256. |
 | 23 | OpenRouter/Resend keys | OK | Separate keys with credit limits (2026-11-27); Resend keys sending-only, domain-restricted. |
-| 24 | Encryption keys offline | 6I | Backup private key on USB + Bitwarden (6G). Staging `INTEGRATIONS_ENCRYPTION_KEY` kept by the founder (2026-12-01). Production key not generated yet: save it offline when it is created in 6I. |
+| 24 | Encryption keys offline | OK | Backup private key on USB + Bitwarden (6G). `INTEGRATIONS_ENCRYPTION_KEY`: staging kept by the founder; production generated on the server and saved to Bitwarden and the USB stick (2026-12-02). |
 | 25 | Rotation tested once | OPEN | Not yet a planned rotation drill. Proposal: rotate the staging `WIDGET_TOKEN_SECRET` or Resend key in 6I with the written steps. |
-| 26 | APP_ENV=production safety (R8) | 6I | `enforce_production_safety` refuses unsafe settings (tested); applies when production starts. |
+| 26 | APP_ENV=production safety (R8) | OK | `enforce_production_safety` refuses unsafe settings (tested); production started with `APP_ENV=production` and passed its smoke checks (2026-12-02). |
 | 27 | Supabase Auth settings | ACCEPTED | Production: sign-ups off, site URL, Resend SMTP, TOTP on, password ≥12 (6.1b). Leaked-password protection is Pro-only (D2). Session time-box/inactivity limits are Pro-only too; refresh tokens rotate. Both need a founder acceptance. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
 | 28 | Admin MFA | OK | MFA enforced for platform tools (`aal2`). Production platform admin created and enrolled in two-factor login (founder, 2026-12-02). |
 | 29 | AI settings | OK | AI on, cheap pinned models with backups, ZDR, price caps, per-clinic and platform budgets with alerts; evaluation suite (3f) and live evaluation on staging (2026-11-29) recorded. |
 | 30 | RLS suite; two-clinic check | 6I | pgTAP 442/442; two-clinic receptionist check on staging → 404 (6H). Run pgTAP against a scratch copy of the production schema in 6I. |
-| 31 | Logs hold no patient content | OPEN | Logs are written without message text by design; drill greps showed none. A formal sampled review of a day of staging logs is still to do. API logs hold visitor IPs (privacy notice). |
+| 31 | Logs hold no patient content | OK | `deploy/scripts/log-review.sh` over 24 h (2026-12-02): staging and production 0 matches for emails, phone numbers, tokens, keys, tracebacks. Finding fixed in v0.6.11: `httpx` request URLs (Cal.com lookup carried `attendeeEmail=`) no longer logged. API logs hold visitor IPs (privacy notice). |
 | 32 | ClamAV fails closed (R16) | OK | Staging detects EICAR; fail-closed covered by integration tests; live check 2026-12-02: scanner stopped → upload refused (503), restarted → accepted. Production uses the same image and `MALWARE_SCAN_REQUIRED=true`. |
 | 33 | Retention (R17) | OK* | Automatic deletion built (ADR-045, v0.6.10): conversations with messages and call-backs 12 months after the last activity, appointments 12 months after the appointment, provider events 90 days, audit events 24 months; demo requests 12 months; finished jobs 30 days. Worker runs it hourly. *Periods provisional (D12) until the legal review (R5). |
 | 34 | Synthetic data only | OK | Staging holds only made-up clinics and the founder's own test addresses. |
-| 35 | Backups substitute (D2) | 6I | Staging nightly encrypted backup + restore drill passed (9.16); production in 6I. |
-| 36 | Off-site backup, write-only | 6I | Staging runs nightly; B2 key write-only, Object Lock 30 days governance. |
-| 37 | Restore drill, RTO/RPO | 6I | Staging drill passed with timings (9.16); production drill in 6I. |
+| 35 | Backups substitute (D2) | OK | Nightly encrypted backups of database and files: staging (restore drill passed, 9.16) and production (first backup 2026-12-02, timer enabled). |
+| 36 | Off-site backup, write-only | OK | Both environments upload with the write-only, bucket-restricted B2 key; Object Lock 30 days governance; lifecycle deletes after 31 days. |
+| 37 | Restore drill, RTO/RPO | 6I | Staging drill passed with timings (9.16). Production drill from the first production backup still to do (9.27). |
 | 38 | Uptime monitors | OK | Staging API and worker monitors; DOWN/UP emails received in drills. Production API, worker and dashboard monitors added and green (founder, 2026-12-02). |
 | 39 | Alerts (R12) | ACCEPTED | Tested: stale worker, DB down, dead jobs, missing backup (tests), AI budget (tests), disk (tests). **No memory or per-container alert** beyond api/worker health; 6 cores/11 GB with limits per container. Accept, or add later. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
-| 40 | CI green on release | OK* | *To be confirmed on the v0.6.8 commit. Semgrep, gitleaks, Trivy fs + image, pip-audit, npm audit in CI. |
+| 40 | CI green on release | OK | CI green on the v0.6.10 release commit `80bb41a`; images workflow success. Semgrep, gitleaks, Trivy fs + image, pip-audit, npm audit in CI. |
 | 41 | Branch protection, 2FA | OK | 2FA on all accounts (2026-11-27). 2026-12-01: `main` protected (force-push and deletion blocked, admins included); GitHub API `protected: true`. |
 | 42 | Manual deploy, CI without server credentials | OK | `deploy.sh` run by the founder on the server; no SSH or server secrets in any workflow. |
 | 43 | ZAP baseline | OK | 6H: baseline (site, frame, dashboard) and active API scan, 0 FAIL; fixes shipped; acceptances recorded. |

@@ -1,10 +1,15 @@
 # Phase 6 — Deployment Plan and Readiness Report (Contabo VPS)
 
-**Status: plan only. Nothing in this document has been carried out.** Written on 2026-11-24 from an
-inspection of the repository (Dockerfiles, `docker-compose.yml`, `.env.example`, API settings and
-health checks, worker, CI workflows, web security headers). Nobody has connected to the VPS,
-changed DNS, opened ports, created credentials or deployed anything. Every stage below waits for the
-founder's approval. Phase 6 is **not** complete.
+**Status (2026-12-03): stages 6A–6H are complete; 6I is in progress; 6J has not started.**
+Staging has run since 2026-11-28 and was fully exercised, security-tested, backed up and
+restore-drilled. Production was deployed on 2026-12-02 (`v0.6.10`, founder go-ahead recorded) and
+holds **synthetic data only**: under decision D6, real clinics and patients wait for the reviewed
+legal documents (R5). Evidence for every step is in
+[IMPLEMENTATION.md](IMPLEMENTATION.md); the go/no-go list is the
+[production security checklist](../security/PRODUCTION_SECURITY_CHECKLIST.md).
+
+*This plan was written on 2026-11-24 from an inspection of the repository, before anything was
+deployed. The sections below are kept as written, with dated notes where a decision changed.*
 
 Related documents:
 
@@ -605,7 +610,9 @@ checklist.
 
 **Preconditions:**
 - 6A–6H accepted.
-- Legal documents published (R5).
+- Legal documents published (R5). *Note (2026-12-02): under D6, production was deployed with
+  synthetic data only before the legal review; the legal documents remain a precondition for 6J
+  (real clinics and patients).*
 - A backup taken immediately before.
 - The founder's written go-ahead.
 

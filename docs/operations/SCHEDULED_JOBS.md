@@ -71,6 +71,38 @@ Findings are logged (`ops_check findings=…`). When `OPS_ALERT_EMAIL` is set, o
 per UTC day emails the codes and counts (no clinic or patient data). On staging the address must
 also be in `EMAIL_ALLOWED_RECIPIENTS`.
 
+## Clean-up and data retention (hourly, every worker; R17, ADR-045)
+
+Every worker runs these once an hour, as `engage_jobs`, whether or not it runs the scheduled
+tasks. Each is idempotent, so several workers running them is harmless.
+
+| Function | What it deletes |
+|---|---|
+| `app_private.purge_finished_jobs()` | Jobs that are done, skipped or dead, 30 days after they finished |
+| `app_private.purge_demo_requests()` | Demo requests from the public website, 12 months after they were made |
+| `app_private.purge_expired_data()` | Personal data past its retention period (below) |
+
+Retention periods (decision D12, **provisional until the legal review**):
+
+| Data | Deleted |
+|---|---|
+| Appointments (attendee name, email, phone) | 12 months after the later of the appointment time and its last update |
+| Conversations, with their messages and call-back requests | 12 months after the last activity (last message, closing, call-back update), and only once no appointment links to them |
+| Scheduling provider events (webhook deduplication) | after 90 days |
+| Audit events | after 24 months |
+
+- Appointments are deleted before conversations: deleting a conversation would otherwise unlink its
+  appointment, and that update would restart the appointment's 12 months.
+- At most 5,000 rows per category per run, so a backlog clears over several short runs.
+- The audit log stays append-only for every role. The only exception is this function deleting
+  rows older than 24 months (a transaction-local flag that only the owner's DELETE honours);
+  UPDATE and TRUNCATE remain forbidden.
+- The worker logs counts only (`retention_purge conversations=… appointments=…`), and only when
+  something was deleted. A failure is logged as `retention_purge_failed`, retried the next hour
+  and never stops the worker.
+- Deletion is final in the database. Encrypted backups keep a copy for at most 31 days.
+- Tests: pgTAP `18_data_retention.test.sql`, `apps/api/tests/integration/test_retention.py`.
+
 ## Nightly backup (systemd on the server, Phase 6G)
 
 `engage-backup@<env>.timer` runs `deploy/scripts/backup.sh <env>` at 01:30 UTC (± 15 minutes;

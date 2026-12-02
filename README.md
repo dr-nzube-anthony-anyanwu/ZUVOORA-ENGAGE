@@ -12,11 +12,12 @@ books appointments in the clinic's own calendar, sends confirmations and reminde
 conversation to the clinic team whenever a person is needed. Clinic staff manage everything from a
 web dashboard; ZubeVision manages clinics, plans and usage from a platform console.
 
-> **Status:** Phases 0–5 are complete and accepted (including Phase 3g, AI reading of scanned
-> documents) and the design track (brand, public website, demo requests, restyled dashboard and
-> widget). Phase 6 — production deployment, monitoring, backups, legal review and pilot
-> onboarding — has **not** started. The system has not been deployed publicly and must not be
-> used with real patient data until Phase 6 is accepted.
+> **Status (2026-12-03):** Phases 0–5 and the design track are complete and accepted. Phase 6 is
+> in progress: a fully tested **staging** environment has run since 28 November, and
+> **production** went live on 2 December 2026 (release `v0.6.10`) at
+> [engage.zuvoora.com](https://engage.zuvoora.com). Production holds **synthetic data only**.
+> Real clinics and patient conversations wait for the privacy notice, terms and data processing
+> agreement to be reviewed by a qualified professional; the three-clinic pilot (stage 6J) follows.
 
 ---
 
@@ -30,6 +31,7 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 - [Configuration](#configuration)
 - [Testing and quality](#testing-and-quality)
 - [Continuous integration](#continuous-integration)
+- [Deployment and operations](#deployment-and-operations)
 - [Plans and usage](#plans-and-usage)
 - [AI usage and cost control](#ai-usage-and-cost-control)
 - [Security model](#security-model)
@@ -48,8 +50,9 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
   "I don't have that information" when the answer is not there — never an invented one.
 - Immediate emergency guidance (e.g. sudden vision loss, chemical splash) and a refusal to give
   diagnoses, medical advice or treatment recommendations.
-- Live appointment booking through the clinic's Cal.com (or Calendly) account, confirmed only
-  after the scheduling provider confirms it.
+- Live appointment booking through the clinic's Cal.com account, confirmed only after Cal.com
+  confirms it. (A Calendly adapter is built and tested but switched off for the pilot until it has
+  been tested live: `CALENDLY_ENABLED`.)
 - "Contact the clinic team" call-back requests at any point in the conversation.
 
 ### For clinic staff (dashboard)
@@ -60,7 +63,7 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 | Website domains | Register domains and prove ownership with a DNS TXT record; the widget only loads on verified domains, which are re-checked daily |
 | Chat widget | Enable the widget, set the greeting, copy the embed snippet, rotate the public key |
 | Inbox | Call-back requests and conversations, with the reason for each answer; new → in progress → resolved |
-| Scheduling | Connect Cal.com or Calendly with an API key, choose which appointment types patients may book, set up booking webhooks, 2-hour reminders |
+| Scheduling | Connect Cal.com with an API key (Calendly when enabled), choose which appointment types patients may book, set up booking webhooks, 2-hour reminders |
 | Appointments | See bookings made through the assistant and cancel them through the provider |
 | Team | Invite staff (owner, admin, receptionist, viewer), change roles, revoke access |
 | Analytics | Conversations, answer sources, call-backs, bookings; daily trends, AI cost and unanswered topics on higher plans |
@@ -82,6 +85,10 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
   2-hour reminders, cancellation notices, call-back alerts, quota alerts, booking reconciliation.
 - Every job re-checks the current state before sending (a cancelled booking never gets a reminder).
 - Daily website-domain re-verification.
+- Hourly operations check: missing or shrunken backups, disk nearly full, failed jobs, email
+  allowance, AI budget; one alert email a day to the operator, codes and counts only.
+- Hourly clean-up and **automatic deletion of personal data** past its retention period
+  ([scheduled jobs](docs/operations/SCHEDULED_JOBS.md)).
 
 ## Safety principles
 1. **Administrative only.** The assistant never diagnoses, prescribes or interprets symptoms; safety
@@ -96,6 +103,9 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 6. **Minimum data to AI.** Only published clinic content and the visitor's question are sent to a
    model, through zero-data-retention providers that do not train on the data. Patients cannot
    upload files.
+7. **Kept no longer than needed.** Conversations, call-back requests and appointments are deleted
+   automatically 12 months after their last activity; logs never contain message text or
+   contact details.
 
 ## Architecture
 
@@ -148,7 +158,11 @@ Design decisions are recorded as ADRs in [`docs/decisions/DECISION_LOG.md`](docs
 | Encryption | AES-256-GCM for third-party credentials (`cryptography`), key rotation supported |
 | Testing | pytest, pgTAP, Playwright (Chromium), Ruff, ESLint, TypeScript |
 | Security scanning | Semgrep (OWASP Top 10), gitleaks, Trivy, bundle-secret scan |
-| Delivery | Docker (non-root images), Docker Compose, GitHub Actions |
+| Delivery | Docker (non-root, read-only images pinned by digest), Docker Compose, GitHub Actions, GitHub Container Registry |
+| Hosting and edge | Contabo VPS (Ubuntu 24.04 LTS, EU), Cloudflare (DNS, proxy, Origin CA, Authenticated Origin Pulls, Access on staging), Caddy reverse proxy |
+| Upload scanning | ClamAV (clamd), failing closed |
+| Backups | `pg_dump` + Storage export, encrypted with `age`, uploaded to Backblaze B2 (write-only key, Object Lock) |
+| Monitoring | UptimeRobot (HTTP checks), worker heartbeat, hourly operations check with email alerts |
 
 ## Repository layout
 
@@ -164,14 +178,16 @@ apps/
   widget/         Embeddable chat widget (loader + iframe)
   worker/         Placeholder; the worker lives in apps/api (python -m app.worker)
 supabase/
-  migrations/     Database schema, roles, RLS policies and functions (19 migrations)
-  tests/          pgTAP tests (tenancy, RLS, audit, jobs, booking, plans, usage, document AI)
+  migrations/     Database schema, roles, RLS policies and functions (22 migrations)
+  tests/          pgTAP tests (tenancy, RLS, audit, jobs, booking, plans, usage, document AI,
+                  demo requests, operations monitoring, data retention)
   templates/      Auth email templates
 docs/             Product, architecture, security, operations, decisions and evaluations
 prompts/          Master and phase prompts used to build the system
 scripts/          Repository tooling (local environment file generation)
-deploy/           Server deployment: hardened Compose file, Caddy edge proxy, env templates,
-                  preflight / deploy / rollback scripts (Phase 6)
+deploy/           Server deployment (Phase 6): hardened Compose file, Caddy edge proxy, env
+                  templates, preflight / deploy / backup / restore-check / log-review scripts,
+                  systemd backup timer
 .github/workflows CI: quality-and-security-baseline, security-scans, images (release tags)
 docker-compose.yml Local container build of API, dashboard and worker (servers use deploy/)
 ```
@@ -275,9 +291,11 @@ booking, inbox, dashboard and platform console), follow the step-by-step
 `npm run demo:setup` (sample clinic and demo accounts) and `npm run demo:site` (sample clinic website).
 
 ### Docker Compose
-`docker-compose.yml` builds the API, dashboard and worker images (all run as non-root users). It
-needs a root `.env` created from `.env.example` with values for the target environment. Production
-deployment (reverse proxy, HTTPS, hardening, backups) is Phase 6 work and not yet in this repository.
+`docker-compose.yml` builds the API, dashboard and worker images locally (all run as non-root
+users). It needs a root `.env` created from `.env.example`. Servers do **not** use it: staging and
+production run the hardened `deploy/compose.yml` with released images pinned by digest (see
+[Deployment and operations](#deployment-and-operations)).
+
 ## Configuration
 
 All configuration is through environment variables. [`.env.example`](.env.example) lists every
@@ -293,8 +311,12 @@ secret store and must never be committed or pasted into issues, logs or chat.
 | AI document reading | `AI_VISION_ENABLED`, `AI_VISION_MODELS`, `AI_VISION_MAX_PAGES`, `AI_VISION_MAX_OUTPUT_TOKENS`, `AI_VISION_TIMEOUT_SECONDS` | Separate switch, off by default |
 | AI budgets | `AI_BUDGET_TENANT_DAILY_USD`, `AI_BUDGET_GLOBAL_DAILY_USD`, `AI_BUDGET_GLOBAL_MONTHLY_USD`, `AI_MAX_PROMPT_USD_PER_MTOK`, `AI_MAX_COMPLETION_USD_PER_MTOK` | Checked before every model call |
 | Email | `EMAIL_DELIVERY`, `RESEND_API_KEY`, `EMAIL_FROM`, `EMAIL_ALLOWED_RECIPIENTS`, `WORKER_POLL_SECONDS` | `EMAIL_DELIVERY=log` (default) never sends; outside production only allowlisted recipients receive email |
-| Scheduling | `CALCOM_API_URL`, `INTEGRATIONS_ENCRYPTION_KEY`, `INTEGRATIONS_ENCRYPTION_KEY_PREVIOUS` | The encryption key protects clinics' provider credentials at rest |
+| Scheduling | `CALCOM_API_URL`, `INTEGRATIONS_ENCRYPTION_KEY`, `INTEGRATIONS_ENCRYPTION_KEY_PREVIOUS`, `CALENDLY_ENABLED` | The encryption key protects clinics' provider credentials at rest; Calendly is off unless enabled |
 | Domains | `DNS_RESOLVERS`, `DNS_TIMEOUT_SECONDS`, `DOMAIN_VERIFY_COOLDOWN_SECONDS` | |
+| Demo requests | `DEMO_REQUEST_NOTIFY_EMAIL` | The operator address notified of new demo requests (no contact details in the email) |
+| Server deployment | `FORWARDED_ALLOW_IPS`, `CLAMAV_HOST`, `CLAMAV_PORT`, `CLAMAV_TIMEOUT_SECONDS`, `MALWARE_SCAN_REQUIRED`, `WORKER_HEARTBEAT_FILE`, `WORKER_RUN_SCHEDULES` | Required in staging and production; `deploy/env/*.env.example` are the per-environment templates |
+| Operations | `OPS_ALERT_EMAIL`, `OPS_EXPECT_BACKUPS` | Hourly operations check and its daily alert email |
+| Database pool | `DB_POOL_MIN_SIZE`, `DB_POOL_MAX_SIZE`, `DB_POOL_TIMEOUT_SECONDS`, `DB_CONNECT_TIMEOUT_SECONDS` | Fail fast in a database outage |
 
 The dashboard receives only browser-safe values (`NEXT_PUBLIC_SUPABASE_URL`,
 `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`) plus the server-side API address.
@@ -303,14 +325,20 @@ The dashboard receives only browser-safe values (`NEXT_PUBLIC_SUPABASE_URL`,
 
 | Suite | Command | Scope | Current result* |
 |---|---|---|---|
-| Database (pgTAP) | `npm run db:test` | Roles, RLS and cross-tenant denial, audit immutability, content publishing, domains, documents, widget access, retrieval, jobs, scheduling, bookings, webhooks, plans, usage metering, document AI, demo requests | 419 / 419 |
-| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision) and integration tests through the real API and local Supabase | 581 passed, 4 skipped (Linux-only, live ClamAV in CI) |
-| End-to-end (Playwright) | `cd apps/web; npm run build; npm run test:e2e` | Real browser → dashboard → API → database, with local fakes for Cal.com and OpenRouter and two test "clinic websites" for cross-site embedding; axe WCAG 2.2 AA checks on public pages, dashboard and widget | 20 / 20 |
+| Database (pgTAP) | `npm run db:test` | Roles, RLS and cross-tenant denial, audit immutability, content publishing, domains, documents, widget access, retrieval, jobs, scheduling, bookings, webhooks, plans, usage metering, document AI, demo requests, operations monitoring, data retention | 462 / 462 |
+| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision, logging) and integration tests through the real API and local Supabase | 644 passed, 4 skipped (Linux-only, live ClamAV in CI) |
+| End-to-end (Playwright) | `cd apps/web; npm run build; npm run test:e2e` | Real browser → dashboard → API → database, with local fakes for Cal.com and OpenRouter and two test "clinic websites" for cross-site embedding; account recovery; axe WCAG 2.2 AA checks on public pages, dashboard and widget | 24 / 24 |
 | AI evaluation | `pytest tests/integration/test_evaluation.py` (hostile-model mode, part of every run and CI; the capped live mode runs only with `EVAL_LIVE=1` and a dedicated key) | 46 synthetic cases: emergency, medical-advice safety, prompt injection, tenant isolation, answer quality | 100% in the safety categories; 93.8% quality (live run) |
 | Lint / types | `ruff check .`, `npm run lint`, `npm run typecheck` | | clean |
 | Secret leakage | `npm run check:bundle` | Fails the build if a server secret reaches browser files | pass |
 
-\* Local results recorded on 2026-11-25; see [`docs/operations/IMPLEMENTATION.md`](docs/operations/IMPLEMENTATION.md).
+\* Local results recorded on 2026-12-01 to 2026-12-03; see [`docs/operations/IMPLEMENTATION.md`](docs/operations/IMPLEMENTATION.md).
+
+Security testing of the deployed system (stage 6H, staging): external port scans, OWASP ZAP
+baseline and active API scans (0 FAIL), malicious uploads (active-content PDF, macro Word file,
+zip bomb, EICAR), cross-clinic access attempts, forged proxy headers and failure drills (worker
+stopped, database unreachable, AI unreachable, email provider rejecting). Production: SSL Labs
+grade **A+**.
 
 Additional practices:
 - **Mutation checks**: key safeguards (tenant filters, budget checks, signature verification,
@@ -328,10 +356,58 @@ GitHub Actions on every push to `main` (actions pinned to commit SHAs):
 |---|---|
 | `quality-and-security-baseline` | `database-and-api` (local Supabase, schema lint, pgTAP, Ruff, pip-audit, pytest incl. hostile AI evaluation, Playwright E2E), `web` (npm audit, lint, typecheck, build, bundle-secret scan), `widget` (npm audit, build), `deployment` (Compose hardening policy, shellcheck, preflight tests, real ClamAV EICAR test, image builds and Trivy image scans), `secrets` (gitleaks) |
 | `security-scans` | Semgrep (OWASP Top 10, pinned container), Trivy filesystem scan; also scheduled |
-| `images` | On a release tag only: build, Trivy-scan and publish the container images to GHCR by digest (never deploys) |
+| `images` | On a release tag only: build, Trivy-scan (vulnerabilities and secrets) and publish the container images to GHCR by digest (never deploys) |
 
-Database migrations are applied to the cloud project only after CI is green: dry run, apply, then
-schema lint.
+Database migrations are applied to the cloud projects only after CI is green: dry run, apply, then
+schema lint — staging first, production after the founder approves. `main` is protected against
+force-pushes and deletion.
+
+## Deployment and operations
+
+| | Staging | Production |
+|---|---|---|
+| Dashboard | `staging-engage.zuvoora.com` (behind Cloudflare Access) | `engage.zuvoora.com` |
+| API and widget | `staging-api-engage.zuvoora.com` | `api-engage.zuvoora.com` |
+| Database | Supabase project (eu-west-1) | Separate Supabase project (eu-west-1) |
+| Email | Resend; only allow-listed test inboxes receive mail | Resend; no allow-list |
+| Data | Synthetic only | Synthetic only until the legal review |
+
+```mermaid
+flowchart LR
+  U[Browsers and clinic websites] --> CF[Cloudflare<br/>DNS, TLS, proxy]
+  CF -- Full strict + client certificate --> C[Caddy<br/>VPS ports 80/443]
+  C --> A[api] & W[web]
+  A --- K[worker]
+  A --- V[ClamAV]
+  A & K --> P[(Supabase<br/>staging / production)]
+  B[backup.sh nightly] -- encrypted with age --> B2[(Backblaze B2<br/>write-only key)]
+  UR[UptimeRobot] --> CF
+```
+
+- **Server:** one hardened Contabo VPS (SSH keys only, firewall allowing 22/80/443, fail2ban,
+  automatic security updates). Both environments run as separate Compose projects on private
+  networks; no container publishes a port. Caddy accepts connections only from Cloudflare
+  (Authenticated Origin Pulls).
+- **Releases:** a release tag builds and scans the images; the founder deploys on the server with
+  `deploy/scripts/deploy.sh <env> <api-digest> <web-digest>`, which checks the settings
+  (`preflight.sh`), waits for every service to be healthy, runs smoke checks and rolls back by
+  itself on failure. Staging always runs a release before production.
+- **Backups:** nightly `pg_dump` of the database plus every stored file, encrypted on the server
+  with the public key only, uploaded with a write-only key and kept 30 days under Object Lock. Only
+  the founder's offline private key can read them; a restore drill proves a copy is complete.
+- **Monitoring and alerts:** uptime checks every 5 minutes on the API, the worker and the
+  dashboard; an hourly operations check emails the operator about missing backups, disk space,
+  failed jobs, email allowance and AI budget.
+- **Data retention:** an hourly job deletes conversations, call-back requests and appointments 12
+  months after their last activity, provider events after 90 days and audit events after 24
+  months (ADR-045; periods provisional until the legal review).
+- **Privacy of logs:** no message text, no query strings at the proxy and no outgoing-request URLs;
+  `deploy/scripts/log-review.sh` checks a day of logs and prints counts only.
+
+Procedures: [production deployment](docs/operations/PRODUCTION_DEPLOYMENT.md),
+[rollback and recovery](docs/operations/ROLLBACK_AND_RECOVERY.md),
+[scheduled jobs](docs/operations/SCHEDULED_JOBS.md),
+[founder guide](docs/operations/PHASE6_FOUNDER_GUIDE.md).
 
 ## Plans and usage
 
@@ -387,8 +463,13 @@ schema lint.
 - **Third-party credentials:** encrypted with AES-256-GCM bound to the clinic and record; never
   returned by the API or shown again.
 - **Webhooks:** HMAC verification over the raw body, freshness window, exactly-once processing.
-- **Supply chain:** pinned dependencies and GitHub Actions, non-root containers, Semgrep, Trivy
-  and gitleaks in CI.
+- **Uploads are virus-scanned** (ClamAV) before parsing; if the scanner is unavailable, uploads
+  are refused.
+- **Edge:** Cloudflare in front of the server with strict TLS and client-certificate checks; TLS
+  1.2+ only, HSTS, a Content Security Policy and no framing of the dashboard.
+- **Data protection:** automatic deletion past the retention periods; logs without personal data.
+- **Supply chain:** pinned dependencies and GitHub Actions, non-root read-only containers pinned
+  by digest, Semgrep, Trivy and gitleaks in CI.
 
 Details: [`docs/security/TENANCY_AND_RLS.md`](docs/security/TENANCY_AND_RLS.md),
 [`docs/security/SECURITY_BASELINE.md`](docs/security/SECURITY_BASELINE.md),
@@ -404,19 +485,26 @@ Details: [`docs/security/TENANCY_AND_RLS.md`](docs/security/TENANCY_AND_RLS.md),
 | 3 | Widget, chat, retrieval, AI answers, evaluation, inbox, document AI (3g) | ✅ Accepted |
 | 4 | Scheduling (Cal.com, Calendly), booking, webhooks, reminders, email | ✅ Accepted |
 | 5 | Plans, entitlements, usage metering, quotas, analytics | ✅ Accepted |
-| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | ⏳ In progress: server hardened (6B), deployment tooling built (6A); nothing deployed yet |
+| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | ⏳ In progress: staging complete (6A–6H); production live with synthetic data (6I, 2026-12-02); pilot (6J) waits for the legal review |
+| 7 | WhatsApp, voice AI, ZUVOORA ecosystem integration | Not started; each needs its own business case and threat review |
 
-Phase 6 plan (Contabo VPS, Cloudflare, Docker Compose; nothing deployed yet):
-[`docs/operations/PHASE6_DEPLOYMENT_PLAN.md`](docs/operations/PHASE6_DEPLOYMENT_PLAN.md).
+Phase 6 stages and their status: [`docs/operations/PHASED_IMPLEMENTATION_PLAN.md`](docs/operations/PHASED_IMPLEMENTATION_PLAN.md);
+full plan and readiness report: [`docs/operations/PHASE6_DEPLOYMENT_PLAN.md`](docs/operations/PHASE6_DEPLOYMENT_PLAN.md).
 
-Open items carried into Phase 6:
-- Separate staging and production environments; hardened server, HTTPS reverse proxy, firewall.
-- Monitoring and alerting, scheduled worker and domain re-check in deployment, backups and a
-  tested restore.
-- Confirm the Cal.com webhook signature format against a real delivery; live Calendly test.
-- Malware scanning of uploads and stored-file retention on clinic deletion.
-- Privacy notice, terms, data processing agreement, retention policy and incident runbooks
-  reviewed by qualified professionals; independent security assessment; pilot acceptance.
+Done in Phase 6 so far: separate staging and production, hardened server, Cloudflare edge with
+strict TLS, release images scanned and pinned by digest, virus scanning of uploads, encrypted
+off-site backups with a passed restore drill, uptime monitoring and operations alerts, security
+testing (ZAP, scans, malicious uploads, failure drills), automatic data retention, a log privacy
+review, and Calendly switched off until it can be tested live.
+
+Still open before real clinics:
+- Privacy notice, terms and data processing agreement reviewed by a qualified professional and
+  linked from the website (the retention periods are provisional until then).
+- Production restore drill, a secret rotation drill, and the founder's signature on the
+  [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md).
+- Stored-file clean-up when a clinic is deleted; a nonce-based Content Security Policy;
+  an independent security assessment.
+- Pilot onboarding of three clinics, one at a time (6J).
 
 Not built yet (shown in plans as "not yet available"): WhatsApp, voice AI, ZUVOORA ecosystem
 integration, online payments.
@@ -436,12 +524,13 @@ integration, online payments.
 | Staging and production deployment | [`docs/operations/PRODUCTION_DEPLOYMENT.md`](docs/operations/PRODUCTION_DEPLOYMENT.md) |
 | Rollback, backups and recovery | [`docs/operations/ROLLBACK_AND_RECOVERY.md`](docs/operations/ROLLBACK_AND_RECOVERY.md) |
 | Production security checklist (go / no-go) | [`docs/security/PRODUCTION_SECURITY_CHECKLIST.md`](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) |
-| Architecture decisions (ADR-001 – ADR-043) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
+| Architecture decisions (ADR-001 – ADR-045) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
 | Product requirements | [`docs/product/PRD.md`](docs/product/PRD.md), [`docs/product/PRD_FULL.md`](docs/product/PRD_FULL.md) |
 | Architecture and security design | [`docs/architecture/`](docs/architecture/) |
 | Tenancy, authorisation and RLS | [`docs/security/TENANCY_AND_RLS.md`](docs/security/TENANCY_AND_RLS.md) |
 | Failure modes | [`docs/operations/FAILURE_MODES.md`](docs/operations/FAILURE_MODES.md) |
-| Scheduled jobs | [`docs/operations/SCHEDULED_JOBS.md`](docs/operations/SCHEDULED_JOBS.md) |
+| Scheduled jobs, clean-up and data retention | [`docs/operations/SCHEDULED_JOBS.md`](docs/operations/SCHEDULED_JOBS.md) |
+| Security baseline | [`docs/security/SECURITY_BASELINE.md`](docs/security/SECURITY_BASELINE.md) |
 | Cloud database setup | [`docs/operations/SUPABASE_CLOUD_SETUP.md`](docs/operations/SUPABASE_CLOUD_SETUP.md) |
 | Provider setup checklist | [`docs/operations/PROVIDER_SETUP_CHECKLIST.md`](docs/operations/PROVIDER_SETUP_CHECKLIST.md) |
 | AI evaluation report | [`docs/evaluations/PHASE3_LIVE_EVALUATION_2026-11-22.md`](docs/evaluations/PHASE3_LIVE_EVALUATION_2026-11-22.md) |

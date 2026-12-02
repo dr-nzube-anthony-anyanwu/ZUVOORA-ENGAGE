@@ -5,7 +5,7 @@ complete only after it has actually been verified; each entry names the commands
 and results it is based on. Architecture decisions are referenced as ADR-nnn
 (`docs/decisions/DECISION_LOG.md`).
 
-## Status at a glance (2026-11-22)
+## Status at a glance (2026-12-03)
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -15,22 +15,33 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | 3 | Widget, answering, AI, evaluation, inbox; 3g document AI | Accepted 2026-11-22 (3g added and verified the same day) |
 | 4 | Scheduling, booking, webhooks, reminders, email | Accepted 2026-11-22 |
 | 5 | Plans, entitlements, metering, quotas, analytics | Accepted 2026-11-22 |
-| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** Plan approved; 6B (server hardening) accepted 2026-11-25; 6A (repository readiness) accepted 2026-11-25. **Not complete.** |
+| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** 6A–6H complete (staging fully exercised, security-tested, backed up and restore-drilled). **6I:** production deployed 2026-12-02 (`v0.6.10`, synthetic data only, founder go-ahead recorded); final production checks under way. **6J** (pilot clinics) waits for reviewed legal documents (R5, D6). |
 
-**Latest full verification** (local, 2026-11-25, stage 6A, commit `5112826`; CI green, including the new `deployment` job):
+**Environments (2026-12-03)**
+
+| | Staging | Production |
+|---|---|---|
+| Dashboard | `https://staging-engage.zuvoora.com` (behind Cloudflare Access) | `https://engage.zuvoora.com` |
+| API and widget | `https://staging-api-engage.zuvoora.com` | `https://api-engage.zuvoora.com` |
+| Release | `v0.6.10` | `v0.6.10` |
+| Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 22 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 22 migrations |
+| Data | Synthetic only | Synthetic only (no clinic yet) |
+| Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; first backup OK; drill pending |
+| Monitoring | UptimeRobot: API, worker | UptimeRobot: API, worker, dashboard |
+
+**Latest full verification** (2026-12-02/03, commits `80bb41a`–`cef330b`):
 
 | Check | Result |
 |---|---|
-| pgTAP (`npx supabase test db`) | 419 / 419 in 16 files |
-| pytest (`apps/api`) | 585 collected: 581 passed, 4 skipped (2 Linux-only resource-limit tests, 2 live-ClamAV tests that run in CI) |
-| Playwright (`apps/web`, `npm run test:e2e`) | 20 / 20 |
+| pgTAP (`npx supabase test db`) | 462 / 462 in 18 files |
+| pytest (`apps/api`) | 644 passed, 4 skipped (2 Linux-only resource-limit tests, 2 live-ClamAV tests that run in CI) |
+| Playwright (`apps/web`, `npm run test:e2e`) | 24 / 24 locally (2026-12-01); runs in CI on every push |
 | Ruff, ESLint, TypeScript, Next.js build, bundle-secret scan | clean / pass |
-| Semgrep `p/owasp-top-ten` (pinned container) | 0 findings |
-| gitleaks (the 43 changed and new files) | no leaks |
-| `npm audit --audit-level=high` (root, web, widget); `pip-audit` | 0 vulnerabilities |
-| Docker images (API, dashboard): Trivy, HIGH/CRITICAL with a fix | 0 (after removing npm from the dashboard runtime and applying Debian security updates) |
-| Hardened stack run locally (`deploy/compose.yml` against local Supabase) | api, worker, web, clamav healthy; no published ports; real ClamAV detects EICAR; worker auto-restarts |
-| Cloud database (staging) | all 19 migrations applied (latest `20261201000001_patient_email_reply_to.sql`, after CI went green on `5112826`); `db lint` no schema errors |
+| CI (`quality-and-security-baseline`, `security-scans`) | green on the `v0.6.10` release commit |
+| Release images (`images` workflow, Trivy HIGH/CRITICAL with a fix, secret scan) | `v0.6.10` success; dashboard image patched for OpenSSL CVE-2026-124709 and BusyBox CVE-2026-140044 |
+| Cloud databases | staging and production: 22 / 22 migrations, local = remote; `db lint --linked` clean |
+| External production checks | SSL Labs **A+** (`engage`, `api-engage`); TLS 1.0/1.1 refused; HSTS, CSP, `X-Frame-Options: DENY`; `/docs` 404; foreign CORS 400 |
+| Log privacy review (`deploy/scripts/log-review.sh`, 24 h) | staging and production: 0 personal-data or secret matches |
 
 **Conventions**
 - "pgTAP" = `supabase/tests`; "API integration" = `apps/api/tests/integration` (real API, real
@@ -153,7 +164,7 @@ Separate from Phase 6. Brief tailored from the founder's research: `prompts/DESI
 - [x] Demo kit and console gaps (2026-11-22): platform console "Create a clinic" form (owner invited by email; existing API) and per-clinic **Activate / Suspend** buttons with a "Clinic active" badge — previously only possible through the API, and new clinics stayed "pending" (widget off). Local demo helpers (refuse anything but the local database): `npm run demo:setup` (three demo accounts with fresh passwords; "Lumen Eye Clinic (sample)" on Professional with published profile, branch hours, 4 services, 6 FAQs created through the API; widget on and allowed on `lumen-eye-clinic.localhost`; safe to rerun), `npm run demo:site` (sample clinic website embedding the real widget; key read per request), `npm run demo:calendar` (practice Cal.com). Step-by-step `docs/operations/DEMO_GUIDE.md`. Verified with a throwaway automated walkthrough (homepage → owner connects calendar → patient asks hours/prices/FAQ/emergency/medical/unknown, books and requests a call-back → receptionist sees both → admin enrols TOTP, creates and activates a clinic, invitation in Mailpit), then all demo data removed. Found and fixed during the walkthrough: the demo website cached a stale widget key; the activation message vanished with its button. E2E `plans.spec.ts` now also creates and activates a clinic; Playwright 20/20.
 - Not done yet (D5): genuine product screenshots; Lighthouse/Core Web Vitals measurement; founder section; privacy notice and terms (Phase 6 legal review).
 
-## Phase 6 — planning (not complete)
+## Phase 6 — hardening, deployment and pilot (in progress)
 Brief: `prompts/phases/PHASE_6_HARDENING_DEPLOYMENT_PILOT.md`. The phase was deferred on
 2026-11-22 and resumed on 2026-11-24 for planning only.
 
@@ -667,46 +678,59 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - **9.27/1 SSL Labs** (Claude, 2026-12-02, API v3, `publish=off`): `engage.zuvoora.com` **A+** and `api-engage.zuvoora.com` **A+** on all four Cloudflare edge endpoints (item 14).
   - **9.27/2 Scanner stopped → upload refused** (founder, staging, 2026-12-02): `docker stop engage-staging-clamav-1` → document upload refused with "Virus scanning is unavailable at the moment, so the file was not accepted…" (503 `scan_unavailable`); `docker start` → healthy after the signature reload → the same upload accepted (item 32). Production runs the same image and compose settings (`MALWARE_SCAN_REQUIRED=true`). Bitwarden's B2 entry updated from the staging `backup.env` (founder).
   - **9.27/4 Log review** (founder ran `deploy/scripts/log-review.sh`, 2026-12-02, last 24 h; output shows counts, event names and masked paths only): staging api 2,163 / worker 16 / web 5 lines; production 592 / 4 / 5. Every personal-data and secret count **0** in both (emails, phone numbers, JWTs, Supabase/OpenRouter/Resend/Cal.com keys, `password=`, tracebacks); no query strings in API requests. **Finding:** `httpx` logs every outgoing request at INFO with the full URL, and two calls put personal data in the query string (Cal.com booking lookup `attendeeEmail=`, Supabase invitation `redirect_to`); URL-encoding (`%40`) hid such emails from the review's pattern. The 2 staging `httpx` lines were checked with query strings removed: JWKS fetch and a Storage upload path (ids only). Staging `ops_check findings=dead_jobs:2` (12:02–15:02) were the two email jobs killed in the 6H Resend-401 drill, reported until they aged past 24 h. **Fix (v0.6.11):** `app/log_setup.py` holds `httpx`/`httpcore` at WARNING in the API and the worker (test with a mock request carrying `attendeeEmail`; mutation-checked: both tests fail without it); the review now also counts URL-encoded emails and `httpx` request lines (fake-docker test: planted values counted, none printed). Old lines go when the containers are recreated by the v0.6.11 deploy. Before the commit: `ruff check .` clean; `pytest` 644 passed, 4 skipped, 0 failed (local stack).
+  - Commit `cef330b`: CI green (quality-and-security-baseline, security-scans). Tag **`v0.6.11`**.
+  - **Documentation refresh (2026-12-03):** README (status, deployment and operations, configuration, test results, security model, roadmap), this tracker's status, environments and Phase 6 exit checklist, the phased plan (status per phase and per 6A–6J stage), `SCHEDULED_JOBS.md` (clean-up and retention), the security baseline (controls 13–16), the checklist evidence for production, the deployment plan status, `.env.example` (operations, pool, `CALENDLY_ENABLED`) and `CLAUDE.md` (current phase).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 
+### Phase 6 exit checklist (status 2026-12-03)
+
+Evidence for each ticked item is in the stage entries above and in
+`docs/security/PRODUCTION_SECURITY_CHECKLIST.md` (item numbers in brackets).
+
 Environments and deployment
-- [ ] Separate staging and production (the existing cloud Supabase project becomes staging; a new production project).
-- [ ] Hardened server (Ubuntu LTS): SSH keys only, firewall, automatic security updates, non-root containers, read-only filesystems where possible.
-- [ ] Reverse proxy with HTTPS and security headers; dashboard and API on their own subdomains.
-- [ ] Deployment and rollback procedure; secrets in a protected store (never in images or the repository).
-- [ ] Worker and the daily domain re-verification job running as services; job-queue health visible.
-- [ ] Real visitor IP for rate limits: run uvicorn with `--proxy-headers` and `--forwarded-allow-ips` limited to the reverse proxy and the dashboard server (the dashboard forwards the visitor address for demo requests).
-- [ ] Set `DEMO_REQUEST_NOTIFY_EMAIL`; publish a reviewed privacy notice and terms and link them from the public footer and the demo form.
-- [ ] Migrate to Supabase `sb_publishable_` / `sb_secret_` keys and revoke legacy JWT keys.
+- [x] Separate staging and production. — Two Supabase projects, two env files, compose projects `engage-staging` / `engage-prod`; production deployed 2026-12-02 (items 12, 21).
+- [x] Hardened server (Ubuntu 24.04 LTS): SSH keys only, firewall, automatic security updates, non-root containers, read-only filesystems where possible. — 6B; updates and sudo group re-checked 2026-12-01 (items 1–6, 8).
+- [x] Reverse proxy with HTTPS and security headers; dashboard and API on their own subdomains. — Caddy with Cloudflare Origin CA, Full (strict), Authenticated Origin Pulls; SSL Labs A+ (items 13–14).
+- [x] Deployment and rollback procedure; secrets in a protected store. — `deploy.sh` (automatic rollback on failure), `PRODUCTION_DEPLOYMENT.md`, `ROLLBACK_AND_RECOVERY.md`; secrets in Bitwarden and root-only env files (items 20, 42).
+- [x] Worker and the daily domain re-verification job running as services; job-queue health visible. — Worker container with heartbeat health check and `/health/worker`; hourly operations check (item 11).
+- [x] Real visitor IP for rate limits. — `app/middleware.py` trusts only the proxy and dashboard networks (`FORWARDED_ALLOW_IPS`); forged headers ignored (item 15).
+- [x] Set `DEMO_REQUEST_NOTIFY_EMAIL` in production (2026-12-02).
+- [ ] Publish a reviewed privacy notice and terms and link them from the public footer and the demo form (R5).
+- [x] Supabase `sb_publishable_` / `sb_secret_` keys; legacy JWT-based keys disabled in production (item 22).
 
 Monitoring, backups and recovery
-- [ ] Uptime checks on `/health/live` and `/health/ready` with alerts.
-- [ ] Structured logs without patient content; alerting on errors, dead jobs and AI budget exhaustion.
-- [ ] Scheduled, encrypted, off-site database backups and a documented **restore drill** with timings.
+- [x] Uptime checks with alerts. — UptimeRobot: staging API and worker; production API, worker and dashboard (item 38).
+- [x] Structured logs without patient content; alerting on dead jobs, backups, disk, email allowance, worker staleness and AI budget. — Log review 2026-12-02: 0 matches; `httpx` request URLs silenced (items 31, 39; no memory alert, risk accepted).
+- [x] Scheduled, encrypted, off-site database and file backups, and a restore drill with timings on staging (9.16). — Production backups nightly since 2026-12-02 (items 35–37).
+- [ ] Production restore drill.
 
 Security and data protection
-- [ ] Malware scanning of uploaded files; stored-file retention when a clinic is deleted.
-- [ ] Data retention policy implemented (conversations, call-backs, provider events, audit).
+- [x] Malware scanning of uploaded files, failing closed. — ClamAV; live "scanner stopped → upload refused" check 2026-12-02 (item 32).
+- [ ] Stored-file retention when a clinic is deleted.
+- [x] Data retention policy implemented (conversations, call-backs, appointments, provider events, audit). — ADR-045, `v0.6.10`; periods provisional until the legal review (item 33).
 - [ ] Nonce-based Content Security Policy for the dashboard (inline scripts currently allowed for Next.js hydration).
-- [ ] Container image scanning before deployment; independent security assessment.
-- [ ] Privacy notice, terms, data processing agreement, retention schedule and incident runbooks reviewed by qualified professionals. No certification or legal-compliance claims without independent evidence.
+- [x] Container image scanning before deployment. — Trivy gate in `images.yml` and CI (items 9–10).
+- [ ] Independent security assessment.
+- [ ] Secret rotation drill (item 25).
+- [ ] Privacy notice, terms, data processing agreement, retention schedule and incident runbooks reviewed by qualified professionals. No certification or legal-compliance claim is made.
 
-Integrations to confirm on a public address
-- [ ] Cal.com webhook signature encoding against a real delivery.
-- [ ] Calendly live test (needs an account).
-- [ ] Enable AI answers and document reading in staging with the dedicated, credit-limited key; run the live evaluation there.
+Integrations confirmed on a public address
+- [x] Cal.com webhook signature against real deliveries. — Genuine signed bookings, reschedules and cancellations applied on staging (9.11).
+- [x] Calendly. — Not tested live; hidden for the pilot (`CALENDLY_ENABLED` off; item 45).
+- [x] AI answers and document reading enabled in staging with credit-limited keys; live evaluation recorded (2026-11-29).
 
 Pilot
-- [ ] Pilot acceptance checklist complete; pilot clinics onboarded only after it is signed off.
+- [ ] Founder signs the production security checklist.
+- [ ] Pilot acceptance checklist complete; pilot clinics onboarded only after it is signed off (6J).
 
 ## Known issues and notes
 
-- **Password recovery email (found 2026-11-28, fix before pilot):** Supabase's default recovery template links to `site_url` with tokens in the URL fragment, but the dashboard only accepts `/auth/confirm?token_hash=…&type=recovery`. A custom `recovery` template (like `invite.html`) plus a "Forgot password" link on `/login` is needed; until then staff password resets go through a platform admin.
+- **Password recovery email (found 2026-11-28): resolved 2026-11-29.** A custom `recovery` template linking to `/auth/confirm?token_hash=…&type=recovery` and a "Forgot your password?" flow were added and pushed to both Supabase projects; Playwright `account-recovery.spec.ts` covers it.
 - CI on `6f67d54` (a docs-only commit) failed once in the Playwright E2E step. The job log needs a GitHub login, so the failing test is unknown. The same code passed on `e928de1` and on later commits, so it is treated as flaky. Watch for recurrence; if it happens again, capture the Playwright report artifact.
 - CI on `67353e5` failed in gitleaks: a false positive. The `private-key` rule matched the PEM header labels quoted in the founder-guide instructions; no key material was committed. The guide was reworded and the fingerprint added to `.gitleaksignore` with the reason (commit `2cddf55`). A local full-history scan is clean.
 - `14_usage.test.sql` failed once locally (email meter showed 3 instead of 1, tests 10–11) during the 3g work and passed in every later run, including a fresh stack; the cause was not found. Watch for recurrence.
 - pytest emits a Starlette deprecation warning recommending `httpx2` for `TestClient` (non-blocking).
 - ESLint 9 is reported as no longer supported upstream; upgrade when `eslint-config-next` supports ESLint 10.
 - `apps/worker/` is a placeholder from Phase 0; the worker runs from the API package (`python -m app.worker`).
-- Repository visibility is public; CI status is checked through the public GitHub API (`gh` is not used).
+- The repository is public (GitHub Container Registry packages are public too, decision D8). The founder's personal email, the server IP and the VNC address are never written into it. `main` is protected against force-push and deletion (2026-12-01).
