@@ -14,7 +14,7 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 
 > **Status (2026-12-03):** Phases 0–5 and the design track are complete and accepted. Phase 6 is
 > in progress: a fully tested **staging** environment has run since 28 November, and
-> **production** went live on 2 December 2026 (release `v0.6.10`) at
+> **production** went live on 2 December 2026 (now on release `v0.6.11`) at
 > [engage.zuvoora.com](https://engage.zuvoora.com). Production holds **synthetic data only**.
 > Real clinics and patient conversations wait for the privacy notice, terms and data processing
 > agreement to be reviewed by a qualified professional; the three-clinic pilot (stage 6J) follows.
