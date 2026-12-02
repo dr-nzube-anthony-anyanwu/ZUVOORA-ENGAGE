@@ -263,3 +263,24 @@ Record context, alternatives, decision and consequences for every major architec
   - The bucket is in Backblaze's US region while the databases are in the EU. The data is encrypted before it leaves the server, but the cross-border transfer must be covered by the privacy notice and DPA (legal review, R5).
   - The drill proves the backup is complete. A full disaster recovery into a **new** project (migrations, then a data-only restore) has not been rehearsed yet, because the Free organisation has no room for a third project; it is documented in `ROLLBACK_AND_RECOVERY.md` and rehearsed when a project slot or Pro plan is available.
   - Staging is backed up too while it is used to prove the cycle; its data is synthetic.
+
+### ADR-045 — Automatic deletion past the retention periods
+- **Status:** Accepted 2026-12-02 (founder: "go ahead" on the D12 schedule; provisional until the legal review, R5).
+- **Context:** R17: nothing deleted conversations, call-back requests, appointments, provider events or audit events, so personal data was kept indefinitely. D12 set the periods for most of them. Appointments (attendee name, email, phone) were not covered by D12, and deleting a conversation only unlinks its appointment. The audit log was append-only for every role, including the owner, so it could not be trimmed at all.
+- **Alternatives:**
+  - `pg_cron` in the database: one more extension to manage and monitor; the worker already runs the hourly purges (finished jobs, demo requests).
+  - Anonymising instead of deleting: keeps more data than needed and is harder to prove complete; the usage ledger (no personal data) already keeps the counts that billing needs.
+  - Dropping the audit-log trigger for the purge: would briefly let anyone with owner rights change history; a narrow exception is safer.
+  - Keeping appointments until the lawyer decides: leaves the most identifying records without any limit.
+- **Decision:**
+  - `app_private.purge_expired_data(p_batch)` (security definer, executable only by `engage_jobs`), called by the worker every hour after the existing purges. At most `p_batch` (default 5,000) rows per category per call, so a backlog clears over several short runs.
+  - **Conversations:** 12 months after the last activity: the latest of the last message, closing, a call-back request update or resolution, and a linked appointment's time or update. Messages and call-back requests are deleted with them (cascade).
+  - **Appointments:** 12 months after the later of the appointment time and the last update (added to D12, provisional).
+  - **Provider events:** 90 days. **Audit events:** 24 months. Demo requests (12 months) and finished jobs (30 days) keep their own purges.
+  - **Audit-log exception:** the trigger allows a DELETE only when a transaction-local flag (`engage.audit_retention`) is on, the row is older than 24 months, and the current user is not an application role. The purge sets the flag around its own delete and switches it off again. UPDATE and TRUNCATE stay forbidden for everyone.
+  - The worker logs counts only, never content. A failed purge is logged and retried the next hour; it never stops the worker.
+- **Consequences:**
+  - Deletion is final in the database. Encrypted backups keep a copy for at most 31 days (ADR-044), so a deletion can be undone only from a backup within that window, and is complete everywhere after it.
+  - The usage ledger keeps token counts and costs with a conversation id that no longer resolves; it holds no personal data.
+  - The periods are provisional: the lawyer may change them, and the privacy notice must state them (R5). A change is a new migration that replaces the function.
+  - pgTAP `18_data_retention` (19 checks) and `tests/integration/test_retention.py` cover what is deleted, what is kept, batching, the role limits and the audit-log exception.

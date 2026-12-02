@@ -166,7 +166,7 @@ until it is resolved.
 | R14 | High | **Interactive API docs will be public on staging.** `/docs` and `/openapi.json` are only disabled when `APP_ENV=production`, and staging will be on the internet. | `app/main.py:99` |
 | R15 | Medium | **The dashboard image carries all development dependencies** and has no health check | `apps/web/Dockerfile` |
 | R16 | Medium | **Uploaded files are not scanned for malware.** The risk is reduced: only owners and admins can upload, images are re-encoded, and documents are parsed in an isolated process. The founder decided to add ClamAV scanning, failing closed (D5), in 6A. | Implementation tracker |
-| R17 | Medium | **Retention is not implemented** for conversations, call-backs, provider events and audit records | Implementation tracker |
+| R17 | Medium | **Retention is not implemented** for conversations, call-backs, provider events and audit records. **Resolved 2026-12-02 (ADR-045):** hourly automatic deletion; periods provisional (D12). | Implementation tracker |
 | R18 | Medium | **The dashboard CSP still allows inline scripts.** A nonce-based policy is planned. | `apps/web/next.config.ts` |
 | R19 | Medium | **Cloudflare bot protection** (Bot Fight Mode, challenges) can block Cal.com and Calendly webhooks and widget API calls unless the API host is exempted | — |
 | R20 | Medium | **Real-provider tests still missing.** Cal.com signature encoding has not been checked against a real delivery, and Calendly has never been tested live. | Implementation tracker |
@@ -654,7 +654,7 @@ address, response times and an incident contact.
 | D9 | Q7 Staging access | Cloudflare Access (Zero Trust, free) in front of `staging-engage.zuvoora.com`, allowing the founder's email only |
 | D10 | Q10 Monitoring | UptimeRobot (free) with alerts to the founder's mailbox. No third-party error tracking for now, so no patient content leaves the system. |
 | D11 | Q11 Backup storage | Backblaze B2: a write-only application key, and Object Lock so backups cannot be deleted early |
-| D12 | Q13 Retention (**provisional**, until the lawyer reviews it) | Conversations and call-back requests: 12 months after the last activity. Provider and webhook events: 90 days. Audit events: 24 months. Demo requests: 12 months (already built). Finished jobs: as built. To be implemented before the pilot (R17). |
+| D12 | Q13 Retention (**provisional**, until the lawyer reviews it) | Conversations and call-back requests: 12 months after the last activity. Provider and webhook events: 90 days. Audit events: 24 months. Demo requests: 12 months (already built). Finished jobs: as built. To be implemented before the pilot (R17). **Built 2026-12-02 (ADR-045)**, adding appointments: 12 months after the appointment. |
 
 1. **VPS details.** Answered: EU, Ubuntu 24.04.5 LTS, and the server is empty. **Proxy: Caddy**,
    because nothing owns ports 80 and 443. Details in `CONTABO_VPS_SETUP.md`, "Inspection results".

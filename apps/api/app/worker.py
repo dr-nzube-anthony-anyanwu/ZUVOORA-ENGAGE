@@ -372,6 +372,23 @@ def purge(db: Database) -> int:
         return jobs
 
 
+def purge_expired_data(db: Database) -> dict[str, int]:
+    """Delete personal data past its retention period (D12, ADR-045). Never fatal.
+
+    Each call removes at most one batch per category; the hourly runs clear any backlog. Only
+    counts are logged, never content.
+    """
+    try:
+        with db.jobs_transaction() as conn:
+            counts = conn.execute("select app_private.purge_expired_data() as n").fetchone()["n"]
+    except Exception:
+        log.exception("retention_purge_failed")
+        return {}
+    if any(counts.values()):
+        log.info("retention_purge %s", " ".join(f"{k}={v}" for k, v in sorted(counts.items())))
+    return counts
+
+
 def record_heartbeat(db: Database) -> bool:
     """Database heartbeat for /health/worker (Phase 6H). Never fatal."""
     try:
@@ -472,6 +489,7 @@ def main(argv: list[str] | None = None) -> int:
                 log.info("worker_batch %s", " ".join(f"{k}={v}" for k, v in sorted(counts.items())))
             if time.monotonic() - last_purge > PURGE_EVERY_SECONDS:
                 purge(db)
+                purge_expired_data(db)
                 last_purge = time.monotonic()
             if (
                 settings.worker_run_schedules
