@@ -61,7 +61,8 @@ check() {
   n="$(grep -Eic -- "$pattern" "$WORK/all.log" || true)"
   printf '   %-34s %s\n' "$label" "${n:-0}"
 }
-check "email addresses" '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+check "email addresses (also URL-encoded)" '[A-Za-z0-9._%+-]+(@|%40)[A-Za-z0-9.-]+\.[A-Za-z]{2,}'
+check "outgoing-request lines (httpx)" ' INFO httpx '
 check "phone-like numbers" '(\+|00)[0-9][0-9 ()-]{8,}[0-9]'
 check "JWTs (eyJ...)" 'eyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}'
 check "Supabase secret keys" 'sb_secret_'

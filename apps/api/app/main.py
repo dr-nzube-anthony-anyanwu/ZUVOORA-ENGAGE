@@ -1,4 +1,3 @@
-import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -7,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import errors
 from app.config import get_settings
 from app.db import Database
+from app.log_setup import configure_logging
 from app.middleware import (
     BodySizeLimitMiddleware,
     SecurityHeadersMiddleware,
@@ -45,10 +45,7 @@ from app.services.supabase_admin import SupabaseAuthAdmin
 from app.services.widget_tokens import WidgetTokens
 
 settings = get_settings()
-logging.basicConfig(
-    level=settings.log_level.upper(),
-    format="%(asctime)s %(levelname)s %(name)s %(message)s",
-)
+configure_logging(settings.log_level)
 
 
 @asynccontextmanager

@@ -27,6 +27,7 @@ import psycopg
 
 from app.config import Settings, get_settings
 from app.db import Database
+from app.log_setup import configure_logging
 from app.services import email_templates
 from app.services.email import Email, EmailError, EmailSender, build_sender
 from app.services.scheduling.base import CredentialRejected, ProviderFactory, SchedulingError
@@ -446,9 +447,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--once", action="store_true", help="process due jobs once and exit")
     args = parser.parse_args(argv)
     settings = get_settings()
-    logging.basicConfig(
-        level=settings.log_level.upper(), format="%(asctime)s %(levelname)s %(name)s %(message)s"
-    )
+    configure_logging(settings.log_level)
     if settings.database_url is None:
         log.error("DATABASE_URL is not configured")
         return 1
