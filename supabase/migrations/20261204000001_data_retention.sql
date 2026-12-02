@@ -1,11 +1,11 @@
 -- Phase 6 (R17, D12, ADR-045): automatic deletion of personal data past its retention period.
 --
 -- Schedule (provisional until the legal review, D12):
--- * Conversations: 12 months after the last activity (last message, closing, call-back update, or
---   a linked appointment's time or update). Messages and call-back requests go with them
---   (ON DELETE CASCADE); linked appointments lose the link and follow their own rule.
+-- * Conversations: 12 months after the last activity (last message, closing, call-back update),
+--   and only once no appointment links to them any more. Messages and call-back requests go
+--   with them (ON DELETE CASCADE).
 -- * Appointments (attendee name, email, phone): 12 months after the appointment time or the last
---   update, whichever is later.
+--   update, whichever is later. Deleted before their conversations, so no unlink resets the clock.
 -- * Scheduling provider events (webhook deduplication records): 90 days.
 -- * Audit events: 24 months. The audit log stays append-only for every role; the only exception
 --   is this function deleting rows older than 24 months (a transaction-local flag that only the
@@ -48,25 +48,8 @@ declare
   v_provider_events integer;
   v_audit_events integer;
 begin
-  with expired as (
-    select c.id
-      from public.conversations c
-     where greatest(
-             c.last_message_at,
-             coalesce(c.closed_at, '-infinity'),
-             coalesce((select max(greatest(h.updated_at, coalesce(h.resolved_at, '-infinity')))
-                         from public.handover_requests h where h.conversation_id = c.id),
-                      '-infinity'),
-             coalesce((select max(greatest(a.updated_at, coalesce(a.end_at, a.start_at)))
-                         from public.appointments a where a.conversation_id = c.id),
-                      '-infinity')
-           ) < now() - interval '12 months'
-     limit v_batch
-  ), gone as (
-    delete from public.conversations c using expired e where c.id = e.id returning 1
-  )
-  select count(*)::integer into v_conversations from gone;
-
+  -- Appointments first: deleting a conversation would unlink its appointments, and that update
+  -- would reset their updated_at (and so their retention clock).
   with expired as (
     select a.id
       from public.appointments a
@@ -76,6 +59,24 @@ begin
     delete from public.appointments a using expired e where a.id = e.id returning 1
   )
   select count(*)::integer into v_appointments from gone;
+
+  with expired as (
+    select c.id
+      from public.conversations c
+     where greatest(
+             c.last_message_at,
+             coalesce(c.closed_at, '-infinity'),
+             coalesce((select max(greatest(h.updated_at, coalesce(h.resolved_at, '-infinity')))
+                         from public.handover_requests h where h.conversation_id = c.id),
+                      '-infinity')
+           ) < now() - interval '12 months'
+       -- A conversation waits for its appointments: they are deleted first, by their own rule.
+       and not exists (select 1 from public.appointments a where a.conversation_id = c.id)
+     limit v_batch
+  ), gone as (
+    delete from public.conversations c using expired e where c.id = e.id returning 1
+  )
+  select count(*)::integer into v_conversations from gone;
 
   with expired as (
     select p.id from app_private.provider_events p

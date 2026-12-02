@@ -274,8 +274,8 @@ Record context, alternatives, decision and consequences for every major architec
   - Keeping appointments until the lawyer decides: leaves the most identifying records without any limit.
 - **Decision:**
   - `app_private.purge_expired_data(p_batch)` (security definer, executable only by `engage_jobs`), called by the worker every hour after the existing purges. At most `p_batch` (default 5,000) rows per category per call, so a backlog clears over several short runs.
-  - **Conversations:** 12 months after the last activity: the latest of the last message, closing, a call-back request update or resolution, and a linked appointment's time or update. Messages and call-back requests are deleted with them (cascade).
-  - **Appointments:** 12 months after the later of the appointment time and the last update (added to D12, provisional).
+  - **Conversations:** 12 months after the last activity: the latest of the last message, closing, and a call-back request update or resolution; and only once no appointment links to them. Messages and call-back requests are deleted with them (cascade).
+  - **Appointments:** 12 months after the later of the appointment time and the last update (added to D12, provisional). They are deleted before conversations: deleting a conversation would unlink its appointment, and that update resets the appointment's `updated_at` (found by CI: the first version could keep an appointment 12 more months).
   - **Provider events:** 90 days. **Audit events:** 24 months. Demo requests (12 months) and finished jobs (30 days) keep their own purges.
   - **Audit-log exception:** the trigger allows a DELETE only when a transaction-local flag (`engage.audit_retention`) is on, the row is older than 24 months, and the current user is not an application role. The purge sets the flag around its own delete and switches it off again. UPDATE and TRUNCATE stay forbidden for everyone.
   - The worker logs counts only, never content. A failed purge is logged and retried the next hour; it never stops the worker.
@@ -283,4 +283,4 @@ Record context, alternatives, decision and consequences for every major architec
   - Deletion is final in the database. Encrypted backups keep a copy for at most 31 days (ADR-044), so a deletion can be undone only from a backup within that window, and is complete everywhere after it.
   - The usage ledger keeps token counts and costs with a conversation id that no longer resolves; it holds no personal data.
   - The periods are provisional: the lawyer may change them, and the privacy notice must state them (R5). A change is a new migration that replaces the function.
-  - pgTAP `18_data_retention` (19 checks) and `tests/integration/test_retention.py` cover what is deleted, what is kept, batching, the role limits and the audit-log exception.
+  - pgTAP `18_data_retention` (20 checks) and `tests/integration/test_retention.py` cover what is deleted, what is kept, batching, the role limits and the audit-log exception.

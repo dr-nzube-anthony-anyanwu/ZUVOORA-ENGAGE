@@ -31,10 +31,11 @@ ENV NODE_ENV=production \
     PORT=3073
 # The runtime needs only `node`: remove the package managers shipped with the base image (npm
 # carried the only HIGH findings in the image scan, 2026-11-25) and create the app user.
-# OpenSSL is upgraded from the Alpine security repository: CVE-2026-124709 (HIGH, fixed in
-# 3.5.9-r2) was published before node:24-alpine was rebuilt (2026-12-01). Drop this line once
-# the pinned base image already carries the fix.
-RUN apk upgrade --no-cache libssl3 libcrypto3 \
+# Packages upgraded from the Alpine security repository because the fixes were published before
+# node:24-alpine was rebuilt: OpenSSL CVE-2026-124709 (HIGH, fixed in 3.5.9-r2, 2026-12-01) and
+# BusyBox CVE-2026-140044 (HIGH, fixed in 1.37.0-r32, 2026-12-02). Drop this line once the pinned
+# base image already carries the fixes.
+RUN apk upgrade --no-cache libssl3 libcrypto3 busybox busybox-binsh ssl_client \
  && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack \
       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /opt/yarn* \
       /usr/local/bin/yarn /usr/local/bin/yarnpkg \
