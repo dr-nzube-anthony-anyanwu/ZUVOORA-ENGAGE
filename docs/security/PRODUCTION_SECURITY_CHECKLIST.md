@@ -27,7 +27,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 9 | Digest pins, Trivy (R13) | OK | All images pinned by digest; `images.yml` Trivy HIGH/CRITICAL gate (fixed issues) on api and dashboard. |
 | 10 | No secrets in layers | OK | Trivy `secret` scanner on each image in `images.yml`; gitleaks on the repository. |
 | 11 | Health checks, restart (R11) | OK | Health checks for api, worker, web, ClamAV, Caddy; `unless-stopped`; worker-stop drill recovered. |
-| 12 | Separate staging/production | 6I | Separate Supabase projects, env files, `/opt/zuvoora-engage/{staging,production}`; production stack not deployed yet. |
+| 12 | Separate staging/production | OK | Separate Supabase projects, env files and compose projects (`engage-staging`, `engage-prod`) under `/opt/zuvoora-engage/{staging,production}`; production deployed 2026-12-02. |
 | 13 | Full (strict), Origin CA, AOP | OK | Guide 8.x; 6H: direct origin TLS refused (Authenticated Origin Pulls), http → 301. |
 | 14 | TLS 1.2, HSTS, grade A | OPEN | TLS 1.0/1.1 refused, HSTS present (6H). **SSL Labs grade not yet run**: do it on the production names in 6I. |
 | 15 | Real visitor IP (R2) | OK | Forged XFF/X-Real-IP/Forwarded ignored; forged CF-Connecting-IP blocked by Cloudflare; API logs the visitor's real address. |
@@ -36,7 +36,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 18 | CORS | 6I | Foreign-origin preflight → 400 on staging; the API refuses non-https or wildcard origins outside dev. |
 | 19 | Upload limits, timeouts (R9) | OK | API 10 MB, Caddy 12 MB, Cloudflare 100 MB; AI vision deadline must stay below the 100 s proxy limit (config check). |
 | 20 | Secrets storage | OK | Bitwarden + root:600 env files (preflight enforces); gitleaks in CI; CI has no secrets other than `GITHUB_TOKEN`. |
-| 21 | Staging ≠ production secrets | 6I | `preflight.sh` fails if any secret is the same in both; run for production in 6I. |
+| 21 | Staging ≠ production secrets | OK | `preflight.sh production` → Preflight OK (2026-12-02), which fails if any secret matches staging (compared by hash). |
 | 22 | New Supabase keys, legacy JWT off | OK | Production uses `sb_secret_`/`sb_publishable_` (preflight OK, 2026-12-02); legacy JWT-based API keys disabled on the production project (founder, 2026-12-02); Auth signs ES256. |
 | 23 | OpenRouter/Resend keys | OK | Separate keys with credit limits (2026-11-27); Resend keys sending-only, domain-restricted. |
 | 24 | Encryption keys offline | 6I | Backup private key on USB + Bitwarden (6G). Staging `INTEGRATIONS_ENCRYPTION_KEY` kept by the founder (2026-12-01). Production key not generated yet: save it offline when it is created in 6I. |
@@ -53,7 +53,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 35 | Backups substitute (D2) | 6I | Staging nightly encrypted backup + restore drill passed (9.16); production in 6I. |
 | 36 | Off-site backup, write-only | 6I | Staging runs nightly; B2 key write-only, Object Lock 30 days governance. |
 | 37 | Restore drill, RTO/RPO | 6I | Staging drill passed with timings (9.16); production drill in 6I. |
-| 38 | Uptime monitors | 6I | Staging API and worker monitors; DOWN/UP emails received in drills. Add production API and both dashboards in 6I. |
+| 38 | Uptime monitors | OK | Staging API and worker monitors; DOWN/UP emails received in drills. Production API, worker and dashboard monitors added and green (founder, 2026-12-02). |
 | 39 | Alerts (R12) | ACCEPTED | Tested: stale worker, DB down, dead jobs, missing backup (tests), AI budget (tests), disk (tests). **No memory or per-container alert** beyond api/worker health; 6 cores/11 GB with limits per container. Accept, or add later. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
 | 40 | CI green on release | OK* | *To be confirmed on the v0.6.8 commit. Semgrep, gitleaks, Trivy fs + image, pip-audit, npm audit in CI. |
 | 41 | Branch protection, 2FA | OK | 2FA on all accounts (2026-11-27). 2026-12-01: `main` protected (force-push and deletion blocked, admins included); GitHub API `protected: true`. |
