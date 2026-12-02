@@ -43,7 +43,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 25 | Rotation tested once | OPEN | Not yet a planned rotation drill. Proposal: rotate the staging `WIDGET_TOKEN_SECRET` or Resend key in 6I with the written steps. |
 | 26 | APP_ENV=production safety (R8) | 6I | `enforce_production_safety` refuses unsafe settings (tested); applies when production starts. |
 | 27 | Supabase Auth settings | ACCEPTED | Production: sign-ups off, site URL, Resend SMTP, TOTP on, password ≥12 (6.1b). Leaked-password protection is Pro-only (D2). Session time-box/inactivity limits are Pro-only too; refresh tokens rotate. Both need a founder acceptance. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
-| 28 | Admin MFA | 6I | MFA enforced for platform tools (`aal2`); the production platform admin is created and enrolled in 6I. |
+| 28 | Admin MFA | OK | MFA enforced for platform tools (`aal2`). Production platform admin created and enrolled in two-factor login (founder, 2026-12-02). |
 | 29 | AI settings | OK | AI on, cheap pinned models with backups, ZDR, price caps, per-clinic and platform budgets with alerts; evaluation suite (3f) and live evaluation on staging (2026-11-29) recorded. |
 | 30 | RLS suite; two-clinic check | 6I | pgTAP 442/442; two-clinic receptionist check on staging → 404 (6H). Run pgTAP against a scratch copy of the production schema in 6I. |
 | 31 | Logs hold no patient content | OPEN | Logs are written without message text by design; drill greps showed none. A formal sampled review of a day of staging logs is still to do. API logs hold visitor IPs (privacy notice). |
