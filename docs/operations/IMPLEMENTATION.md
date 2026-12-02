@@ -23,7 +23,7 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 |---|---|---|
 | Dashboard | `https://staging-engage.zuvoora.com` (behind Cloudflare Access) | `https://engage.zuvoora.com` |
 | API and widget | `https://staging-api-engage.zuvoora.com` | `https://api-engage.zuvoora.com` |
-| Release | `v0.6.10` | `v0.6.10` |
+| Release | `v0.6.11` | `v0.6.10` |
 | Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 22 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 22 migrations |
 | Data | Synthetic only | Synthetic only (no clinic yet) |
 | Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; first backup OK; drill pending |
@@ -682,6 +682,7 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
     - `zuvoora-engage-api@sha256:92aad4142ef2f381bba8a2b2943ad352d70b9156d4edeae7f1604b873c486825`
     - `zuvoora-engage-web-staging@sha256:c20d2ca21ebd41b480a805fa2d08fc5ca329644bcf24d9aec377d6cbdad4763e`
     - `zuvoora-engage-web-production@sha256:0d26d6b502f68150fbad323281f9ed31d0b4975cf1163c441c393875d21e80a3`
+  - **Staging deployed `v0.6.11`** (founder, 2026-12-03: "Deployed staging"). Claude from outside: `/health/ready` 200, `/health/live` 200, `/health/worker` 200 (GET and HEAD), `/docs` 404, widget loader 200, dashboard behind Cloudflare Access (302).
   - **Documentation refresh (2026-12-03):** README (status, deployment and operations, configuration, test results, security model, roadmap), this tracker's status, environments and Phase 6 exit checklist, the phased plan (status per phase and per 6A–6J stage), `SCHEDULED_JOBS.md` (clean-up and retention), the security baseline (controls 13–16), the checklist evidence for production, the deployment plan status, `.env.example` (operations, pool, `CALENDLY_ENABLED`) and `CLAUDE.md` (current phase).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
