@@ -29,7 +29,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 11 | Health checks, restart (R11) | OK | Health checks for api, worker, web, ClamAV, Caddy; `unless-stopped`; worker-stop drill recovered. |
 | 12 | Separate staging/production | OK | Separate Supabase projects, env files and compose projects (`engage-staging`, `engage-prod`) under `/opt/zuvoora-engage/{staging,production}`; production deployed 2026-12-02. |
 | 13 | Full (strict), Origin CA, AOP | OK | Guide 8.x; 6H: direct origin TLS refused (Authenticated Origin Pulls), http → 301. |
-| 14 | TLS 1.2, HSTS, grade A | OPEN | TLS 1.0/1.1 refused, HSTS present (6H). **SSL Labs grade not yet run**: do it on the production names in 6I. |
+| 14 | TLS 1.2, HSTS, grade A | OK | TLS 1.0/1.1 refused, TLS 1.2 accepted, HSTS 2 years with includeSubDomains (6H, production 2026-12-02). SSL Labs (2026-12-02): `engage.zuvoora.com` and `api-engage.zuvoora.com` **A+** on every endpoint. |
 | 15 | Real visitor IP (R2) | OK | Forged XFF/X-Real-IP/Forwarded ignored; forged CF-Connecting-IP blocked by Cloudflare; API logs the visitor's real address. |
 | 16 | Bot challenges, webhooks (R19) | OK | Bot Fight Mode off (8.8); genuine signed Cal.com webhooks applied (9.11). |
 | 17 | Access on staging; /docs 404 (R14) | 6I | Staging dashboard behind Cloudflare Access (302 without a pass); `/docs` 404 on staging. Check production in 6I. |
