@@ -47,7 +47,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 29 | AI settings | OK | AI on, cheap pinned models with backups, ZDR, price caps, per-clinic and platform budgets with alerts; evaluation suite (3f) and live evaluation on staging (2026-11-29) recorded. |
 | 30 | RLS suite; two-clinic check | 6I | pgTAP 442/442; two-clinic receptionist check on staging → 404 (6H). Run pgTAP against a scratch copy of the production schema in 6I. |
 | 31 | Logs hold no patient content | OPEN | Logs are written without message text by design; drill greps showed none. A formal sampled review of a day of staging logs is still to do. API logs hold visitor IPs (privacy notice). |
-| 32 | ClamAV fails closed (R16) | 6I | Staging detects EICAR; fail-closed (503) covered by integration tests. A live "scanner stopped → upload refused" check is still to do (5 min, 6I). |
+| 32 | ClamAV fails closed (R16) | OK | Staging detects EICAR; fail-closed covered by integration tests; live check 2026-12-02: scanner stopped → upload refused (503), restarted → accepted. Production uses the same image and `MALWARE_SCAN_REQUIRED=true`. |
 | 33 | Retention (R17) | OK* | Automatic deletion built (ADR-045, v0.6.10): conversations with messages and call-backs 12 months after the last activity, appointments 12 months after the appointment, provider events 90 days, audit events 24 months; demo requests 12 months; finished jobs 30 days. Worker runs it hourly. *Periods provisional (D12) until the legal review (R5). |
 | 34 | Synthetic data only | OK | Staging holds only made-up clinics and the founder's own test addresses. |
 | 35 | Backups substitute (D2) | 6I | Staging nightly encrypted backup + restore drill passed (9.16); production in 6I. |
