@@ -37,7 +37,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 19 | Upload limits, timeouts (R9) | OK | API 10 MB, Caddy 12 MB, Cloudflare 100 MB; AI vision deadline must stay below the 100 s proxy limit (config check). |
 | 20 | Secrets storage | OK | Bitwarden + root:600 env files (preflight enforces); gitleaks in CI; CI has no secrets other than `GITHUB_TOKEN`. |
 | 21 | Staging ≠ production secrets | 6I | `preflight.sh` fails if any secret is the same in both; run for production in 6I. |
-| 22 | New Supabase keys, legacy JWT off | OPEN | Carried since Phase 1: production must use `sb_secret_`/`sb_publishable_` and disable legacy JWT keys (6I). |
+| 22 | New Supabase keys, legacy JWT off | OK | Production uses `sb_secret_`/`sb_publishable_` (preflight OK, 2026-12-02); legacy JWT-based API keys disabled on the production project (founder, 2026-12-02); Auth signs ES256. |
 | 23 | OpenRouter/Resend keys | OK | Separate keys with credit limits (2026-11-27); Resend keys sending-only, domain-restricted. |
 | 24 | Encryption keys offline | 6I | Backup private key on USB + Bitwarden (6G). Staging `INTEGRATIONS_ENCRYPTION_KEY` kept by the founder (2026-12-01). Production key not generated yet: save it offline when it is created in 6I. |
 | 25 | Rotation tested once | OPEN | Not yet a planned rotation drill. Proposal: rotate the staging `WIDGET_TOKEN_SECRET` or Resend key in 6I with the written steps. |
