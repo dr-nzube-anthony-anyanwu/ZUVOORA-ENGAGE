@@ -121,6 +121,11 @@ export type WidgetSettings = {
   enabled: boolean;
   greeting: string;
   verified_hosts: string[];
+  /** Clinic branding (ADR-047); null = the ZUVOORA default look. */
+  brand_color: string | null;
+  on_brand: string | null;
+  launcher_label: string | null;
+  logo: string | null;
 };
 
 export type Member = {

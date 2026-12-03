@@ -82,6 +82,8 @@ services:
       ENGAGE_PUBLIC_API_URL: ${PUBLIC_API_URL:?set PUBLIC_API_URL}
       NEXT_PUBLIC_SUPABASE_URL: ${SUPABASE_URL:?set SUPABASE_URL}
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${SUPABASE_PUBLISHABLE_KEY:?set SUPABASE_PUBLISHABLE_KEY}
+      # Idle sign-out of the dashboard (ADR-047); not a secret.
+      IDLE_TIMEOUT_MINUTES: ${IDLE_TIMEOUT_MINUTES:-15}
     tmpfs:
       - "/tmp:size=64m,mode=1777"
       - "/app/.next/cache:size=128m,uid=10001,gid=10001"

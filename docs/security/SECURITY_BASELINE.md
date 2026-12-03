@@ -23,6 +23,8 @@ Security is a release requirement, not a final polish task. This is a practical 
     URLs never logged (`httpx` held at WARNING); checked with `deploy/scripts/log-review.sh`.
 16. Automatic deletion of personal data past its retention period (ADR-045; periods provisional
     until the legal review).
+17. Idle sign-out of the dashboard after 15 minutes without activity, enforced in the browser and
+    by the server (ADR-047).
 
 ## Tenant isolation tests
 - Anonymous user cannot query private tables.

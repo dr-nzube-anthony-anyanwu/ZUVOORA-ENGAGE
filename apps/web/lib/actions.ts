@@ -449,6 +449,70 @@ export async function setWidgetEnabled(
   return { ok: enabled ? "The chat is on." : "The chat is off." };
 }
 
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+const HEX_COLOUR = /^#[0-9a-fA-F]{6}$/;
+
+/** Brand colour and chat button text (ADR-047). The API refuses unreadable colours. */
+export async function saveWidgetLook(
+  tenantId: string, _prev: ActionState, form: FormData,
+): Promise<ActionState> {
+  try {
+    ids(tenantId);
+    const colour = text(form, "brand_color") ?? "";
+    if (colour && !HEX_COLOUR.test(colour)) throw new UserInputError("Use a colour like #0b2258.");
+    await apiFetch(tenantPath(tenantId, "widget"), {
+      method: "PATCH",
+      json: { brand_color: colour, launcher_label: text(form, "launcher_label") ?? "" },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh(tenantId);
+  return { ok: "Look saved. Your website shows it within 5 minutes." };
+}
+
+export async function resetWidgetLook(tenantId: string, _prev: ActionState): Promise<ActionState> {
+  try {
+    ids(tenantId);
+    await apiFetch(tenantPath(tenantId, "widget"), {
+      method: "PATCH", json: { brand_color: "", launcher_label: "" },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh(tenantId);
+  return { ok: "Back to the standard ZUVOORA colours and button text." };
+}
+
+export async function uploadWidgetLogo(
+  tenantId: string, _prev: ActionState, form: FormData,
+): Promise<ActionState> {
+  try {
+    ids(tenantId);
+    const file = form.get("logo");
+    if (!(file instanceof File) || file.size === 0) throw new UserInputError("Choose an image file.");
+    if (file.size > MAX_LOGO_BYTES) throw new UserInputError("The logo must be smaller than 2 MB.");
+    const out = new FormData();
+    out.append("file", file, file.name);
+    await apiFetch(tenantPath(tenantId, "widget", "logo"), { method: "POST", form: out });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh(tenantId);
+  return { ok: "Logo saved." };
+}
+
+export async function removeWidgetLogo(tenantId: string, _prev: ActionState): Promise<ActionState> {
+  try {
+    ids(tenantId);
+    await apiFetch(tenantPath(tenantId, "widget", "logo"), { method: "DELETE" });
+  } catch (error) {
+    return failure(error);
+  }
+  refresh(tenantId);
+  return { ok: "Logo removed." };
+}
+
 export async function rotateWidgetKey(tenantId: string, _prev: ActionState): Promise<ActionState> {
   try {
     ids(tenantId);

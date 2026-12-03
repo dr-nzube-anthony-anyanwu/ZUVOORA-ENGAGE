@@ -67,7 +67,16 @@ export default function LoginPage() {
 
 /** Shown when /auth/confirm sends someone back because an email link expired or was used. */
 function LinkNotice() {
-  if (useSearchParams().get("link") !== "invalid") return null;
+  const params = useSearchParams();
+  if (params.get("reason") === "idle") {
+    return (
+      <p role="status" className="notice-inline">
+        You were signed out because there was no activity for a while. This protects your
+        patients&apos; information on shared or unattended computers. Please sign in again.
+      </p>
+    );
+  }
+  if (params.get("link") !== "invalid") return null;
   return (
     <p role="status" className="notice-inline">
       That email link has expired or was already used. Use{" "}

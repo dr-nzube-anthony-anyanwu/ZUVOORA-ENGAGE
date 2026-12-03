@@ -7,6 +7,7 @@ with a timeout, no environment (no secrets) and, on POSIX, memory/CPU/file limit
 
 from __future__ import annotations
 
+import base64
 import json
 import os
 import subprocess  # noqa: S404 - fixed interpreter + fixed script, no shell
@@ -49,6 +50,9 @@ MESSAGES = {
     "embedded_files": "Documents with embedded files or objects are not allowed.",
     "too_complex": "The document is too large or complex to process safely.",
     "malformed": "The file is damaged or not a valid document.",
+    "logo_type": (
+        "Use a PNG, JPG or WebP image for the logo (SVG and other files are not accepted)."
+    ),
     "timeout": "Processing took too long. Try a smaller or simpler document.",
     "unsupported_encoding": "Text files must be UTF-8 encoded.",
     "extractor_failed": "The document could not be processed.",
@@ -112,6 +116,45 @@ def _worker_env() -> dict[str, str]:
     # Nothing from the API's environment (secrets) is passed on. Windows needs SYSTEMROOT.
     keep = ("SYSTEMROOT",) if os.name == "nt" else ()
     return {k: os.environ[k] for k in keep if k in os.environ}
+
+
+def _signature_type(data: bytes) -> str | None:
+    if data.startswith(bytes.fromhex("89504e470d0a1a0a")):
+        return "png"
+    if data.startswith(bytes.fromhex("ffd8ff")):
+        return "jpeg"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "webp"
+    return None
+
+
+def process_logo(data: bytes) -> bytes:
+    """Clean a clinic logo in the isolated worker (ADR-047): PNG, JPEG or WebP in, fresh PNG out.
+
+    The type comes from the file's own bytes; SVG (which can carry scripts) and everything else is
+    refused before any decoder runs.
+    """
+    if _signature_type(data) is None:
+        raise UploadRejected("logo_type")
+    try:
+        completed = subprocess.run(  # noqa: S603 - fixed argv, no shell, isolated interpreter
+            [sys.executable, "-I", str(WORKER), "logo", "0"],
+            input=data,
+            capture_output=True,
+            timeout=EXTRACTION_TIMEOUT_SECONDS,
+            env=_worker_env(),
+            check=False,
+        )
+    except subprocess.TimeoutExpired as exc:
+        raise UploadRejected("timeout") from exc
+    try:
+        result = json.loads(completed.stdout.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        code = "too_complex" if completed.returncode < 0 else "extractor_failed"
+        raise UploadRejected(code) from exc
+    if not result.get("ok"):
+        raise UploadRejected(str(result.get("error", "extractor_failed")))
+    return base64.b64decode(result["logo"])
 
 
 def extract(detected_type: DetectedType, data: bytes, vision_pages: int = 0) -> Extraction:

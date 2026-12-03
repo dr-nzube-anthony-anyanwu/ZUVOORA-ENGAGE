@@ -1,9 +1,12 @@
 <!doctype html>
 <!--
-  Phase 6F: a TEST clinic website for STAGING only, hosted on Cloudflare Pages at
-  staging-clinic-engage.zuvoora.com. It embeds the staging chat widget exactly as a clinic would.
-  The widget key is PUBLIC by design (it is in every clinic's page source); paste it in place of
-  REPLACE_WIDGET_KEY from the dashboard's "Chat widget" page. Made-up content only. Not indexed.
+  ZUVOORA Demo Eye Clinic: a demonstration clinic website for ZUVOORA Engage (STAGING), hosted on
+  Cloudflare Pages at staging-clinic-engage.zuvoora.com. The clinic, address, phone number and
+  team are FICTIONAL; the content matches docs/operations/DEMO_CLINIC_CONTENT.md, which is what
+  the chat answers from. It embeds the staging chat widget exactly as a real clinic would.
+  The widget key is PUBLIC by design (it is in every clinic's page source): the upload copy has
+  the demo clinic's key in place of REPLACE_WITH_WIDGET_KEY. Not indexed by search engines.
+  No photos, fonts, trackers or other third-party requests: only the chat widget.
 -->
 <html lang="en">
 <head>
@@ -11,34 +14,405 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="strict-origin-when-cross-origin">
-<title>Test Eye Clinic: staging test website</title>
+<meta name="description" content="ZUVOORA Demo Eye Clinic, Wuse 2, Abuja: eye examinations, children's eye tests, contact lenses, glasses and eye screening. A fictional clinic demonstrating ZUVOORA Engage.">
+<meta name="theme-color" content="#0e6e70">
+<title>ZUVOORA Demo Eye Clinic · Wuse 2, Abuja</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%230e6e70'/%3E%3Cellipse cx='32' cy='32' rx='22' ry='12' fill='none' stroke='white' stroke-width='5'/%3E%3Ccircle cx='32' cy='32' r='7' fill='white'/%3E%3C/svg%3E">
 <style>
-  body { margin: 0; font: 17px/1.6 Georgia, "Times New Roman", serif; color: #2b2b2b; background: #fbfaf7; }
-  header { background: #3b2f63; color: #fff; padding: 18px 6vw; }
-  header strong { font-size: 22px; letter-spacing: .02em; }
-  .hero { padding: 64px 6vw 48px; background: linear-gradient(180deg, #efeaff, #fbfaf7); }
-  .hero h1 { font-size: clamp(30px, 6vw, 44px); margin: 0 0 12px; color: #3b2f63; }
-  .hero p { max-width: 620px; }
-  main { padding: 24px 6vw 140px; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 24px; }
-  .card { background: #fff; border: 1px solid #e6e1f5; border-radius: 10px; padding: 20px; }
-  .card h2 { font-size: 20px; margin: 0 0 8px; color: #3b2f63; }
-  .note { position: fixed; left: 16px; bottom: 16px; background: #fff8e1; border: 1px solid #f0d9a8; border-radius: 8px; padding: 8px 12px; font: 13px Arial, sans-serif; max-width: 320px; }
+  :root {
+    --teal:#0e6e70; --teal-dark:#0a5355; --teal-50:#e8f4f3; --teal-100:#d2eae8;
+    --navy:#0b2258; --ink:#1f2d3d; --muted:#506070; --line:#dfe8e7; --bg:#f7faf9; --white:#fff;
+    --warn-bg:#fff4e5; --warn:#8a4b00; --radius:16px;
+  }
+  * { box-sizing:border-box; }
+  html { scroll-behavior:smooth; }
+  body { margin:0; font:16.5px/1.6 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color:var(--ink); background:var(--bg); -webkit-font-smoothing:antialiased; }
+  a { color:var(--teal); }
+  h1, h2, h3 { color:var(--navy); line-height:1.2; margin:0 0 .5em; }
+  h2 { font-size:clamp(26px, 4vw, 34px); }
+  h3 { font-size:19px; }
+  p { margin:0 0 1em; }
+  .wrap { width:min(1120px, 100%); margin:0 auto; padding:0 20px; }
+  .skip { position:absolute; left:-999px; top:8px; background:var(--white); padding:8px 12px; border-radius:8px; z-index:10; }
+  .skip:focus { left:8px; }
+  :focus-visible { outline:3px solid #f2a900; outline-offset:2px; }
+
+  /* Buttons */
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:8px; min-height:48px; padding:12px 22px; border-radius:999px; border:2px solid var(--teal); background:var(--teal); color:var(--white); font:inherit; font-weight:700; text-decoration:none; cursor:pointer; }
+  .btn:hover { background:var(--teal-dark); border-color:var(--teal-dark); }
+  .btn-light { background:var(--white); color:var(--teal); }
+  .btn-light:hover { background:var(--teal-50); color:var(--teal-dark); }
+  .btn-sm { min-height:42px; padding:8px 18px; font-size:15px; }
+
+  /* Top bar and header */
+  .topbar { background:var(--navy); color:#e7eefc; font-size:14px; }
+  .topbar .wrap { display:flex; flex-wrap:wrap; gap:4px 24px; justify-content:space-between; padding-top:8px; padding-bottom:8px; }
+  .topbar span { white-space:nowrap; }
+  header.site { background:var(--white); border-bottom:1px solid var(--line); position:sticky; top:0; z-index:5; }
+  header.site .wrap { display:flex; align-items:center; justify-content:space-between; gap:16px; min-height:72px; }
+  .logo { display:flex; align-items:center; gap:12px; text-decoration:none; color:var(--navy); }
+  .logo strong { display:block; font-size:18px; line-height:1.15; }
+  .logo small { display:block; font-size:13px; color:var(--muted); font-weight:500; }
+  nav.main { display:flex; align-items:center; gap:22px; }
+  nav.main a { color:var(--ink); text-decoration:none; font-weight:600; font-size:15px; }
+  nav.main a:hover { color:var(--teal); }
+  nav.main a.btn, nav.main a.btn:hover { color:var(--white); }
+  .links { display:contents; }
+  .menu { display:none; }
+  @media (max-width: 860px) {
+    nav.main .links { display:none; }
+    .menu { display:block; position:relative; }
+    .menu summary { list-style:none; cursor:pointer; min-height:42px; padding:8px 14px; border:1px solid var(--line); border-radius:999px; font-weight:600; }
+    .menu summary::-webkit-details-marker { display:none; }
+    .menu div { position:absolute; right:0; top:52px; background:var(--white); border:1px solid var(--line); border-radius:12px; padding:8px; display:grid; min-width:200px; box-shadow:0 12px 30px rgba(11,34,88,.12); }
+    .menu div a { padding:10px 12px; color:var(--ink); text-decoration:none; font-weight:600; border-radius:8px; }
+    .menu div a:hover { background:var(--teal-50); }
+  }
+  @media (max-width: 520px) { .logo small { display:none; } header.site .btn-sm { display:none; } }
+
+  /* Hero */
+  .hero { background:linear-gradient(160deg, var(--teal-50) 0%, var(--bg) 60%); padding:64px 0 56px; }
+  .hero .wrap { display:grid; grid-template-columns:1.1fr .9fr; gap:40px; align-items:center; }
+  .hero h1 { font-size:clamp(34px, 6vw, 54px); letter-spacing:-.01em; }
+  .hero .lead { font-size:19px; color:var(--muted); max-width:560px; }
+  .hero .actions { display:flex; flex-wrap:wrap; gap:12px; margin:24px 0; }
+  .trust { list-style:none; padding:0; margin:0; display:flex; flex-wrap:wrap; gap:10px 22px; color:var(--ink); font-weight:600; font-size:15px; }
+  .trust li::before { content:"✓"; color:var(--teal); font-weight:800; margin-right:8px; }
+  .hero-art { background:var(--white); border-radius:28px; padding:28px; box-shadow:0 20px 50px rgba(14,110,112,.15); }
+  .hero-art .card-line { display:flex; justify-content:space-between; padding:12px 0; border-bottom:1px solid var(--line); font-size:15px; }
+  .hero-art .card-line:last-child { border-bottom:0; }
+  .hero-art h3 { display:flex; align-items:center; gap:10px; }
+  .pill { display:inline-block; background:var(--teal-50); color:var(--teal-dark); border-radius:999px; padding:2px 10px; font-size:13px; font-weight:700; }
+  @media (max-width: 860px) { .hero .wrap { grid-template-columns:1fr; } .hero { padding-top:40px; } }
+
+  /* Sections */
+  section { padding:72px 0; }
+  .section-head { max-width:680px; margin-bottom:32px; }
+  .section-head p { color:var(--muted); font-size:18px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:20px; }
+  .card { background:var(--white); border:1px solid var(--line); border-radius:var(--radius); padding:24px; display:flex; flex-direction:column; }
+  .card .icon { width:48px; height:48px; border-radius:12px; background:var(--teal-50); display:flex; align-items:center; justify-content:center; margin-bottom:14px; }
+  .card p { color:var(--muted); flex:1; }
+  .meta { display:flex; justify-content:space-between; align-items:center; gap:8px; border-top:1px solid var(--line); padding-top:14px; margin-top:6px; font-size:15px; }
+  .price { font-weight:800; color:var(--navy); }
+  .alt { background:var(--white); }
+
+  /* Steps */
+  .steps { counter-reset:step; display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:20px; list-style:none; padding:0; margin:0 0 28px; }
+  .steps li { background:var(--bg); border-radius:var(--radius); padding:24px; position:relative; }
+  .steps li::before { counter-increment:step; content:counter(step); display:flex; align-items:center; justify-content:center; width:40px; height:40px; border-radius:50%; background:var(--teal); color:var(--white); font-weight:800; margin-bottom:12px; }
+  .steps p { color:var(--muted); margin:0; }
+
+  /* Team */
+  .team { display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:20px; }
+  .person { background:var(--white); border:1px solid var(--line); border-radius:var(--radius); padding:24px; text-align:center; }
+  .avatar { width:84px; height:84px; border-radius:50%; margin:0 auto 12px; display:flex; align-items:center; justify-content:center; font-size:28px; font-weight:800; color:var(--white); background:linear-gradient(140deg, var(--teal), var(--navy)); }
+  .person p { color:var(--muted); margin:0; font-size:15px; }
+  .about { display:grid; grid-template-columns:1fr 1fr; gap:40px; align-items:start; margin-bottom:40px; }
+  .about ul { padding-left:20px; color:var(--ink); }
+  @media (max-width: 760px) { .about { grid-template-columns:1fr; } }
+
+  /* Visit */
+  .visit { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  @media (max-width: 760px) { .visit { grid-template-columns:1fr; } }
+  table.hours { width:100%; border-collapse:collapse; font-size:16px; }
+  table.hours th, table.hours td { text-align:left; padding:10px 0; border-bottom:1px solid var(--line); }
+  table.hours td { text-align:right; font-weight:600; }
+  .map { border-radius:var(--radius); overflow:hidden; border:1px solid var(--line); background:var(--teal-50); min-height:280px; }
+  .map svg { display:block; width:100%; height:100%; }
+
+  /* FAQs */
+  .faqs { display:grid; gap:12px; max-width:820px; }
+  details.faq { background:var(--white); border:1px solid var(--line); border-radius:12px; padding:0 20px; }
+  details.faq summary { cursor:pointer; padding:18px 0; font-weight:700; color:var(--navy); list-style:none; display:flex; justify-content:space-between; gap:16px; }
+  details.faq summary::-webkit-details-marker { display:none; }
+  details.faq summary::after { content:"+"; color:var(--teal); font-size:22px; line-height:1; }
+  details.faq[open] summary::after { content:"−"; }
+  details.faq p { color:var(--muted); padding-bottom:18px; margin:0; }
+
+  /* Emergency */
+  .emergency { background:var(--warn-bg); border:1px solid #f3d3a5; border-radius:var(--radius); padding:24px; display:flex; gap:16px; align-items:flex-start; color:var(--warn); }
+  .emergency h2 { font-size:22px; color:var(--warn); margin-bottom:6px; }
+  .emergency p { margin:0; color:#5f3a00; }
+
+  /* CTA band and footer */
+  .cta { background:var(--teal); color:var(--white); border-radius:28px; padding:40px; display:flex; flex-wrap:wrap; gap:20px; align-items:center; justify-content:space-between; }
+  .cta h2 { color:var(--white); margin:0 0 6px; }
+  .cta p { margin:0; color:#e3f2f1; }
+  footer { background:var(--navy); color:#c9d5ec; padding:48px 0 120px; font-size:15px; }
+  footer .cols { display:grid; grid-template-columns:repeat(auto-fit, minmax(220px, 1fr)); gap:24px; margin-bottom:28px; }
+  footer h3 { color:var(--white); font-size:16px; }
+  footer a { color:#dfe8ff; }
+  .demo-note { border-top:1px solid rgba(255,255,255,.18); padding-top:20px; font-size:14px; color:#aebcda; }
+  .tag { display:inline-block; border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:1px 10px; margin-left:6px; font-size:12.5px; color:#dfe8ff; }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior:auto; } }
 </style>
 </head>
 <body>
-<header><strong>Test Eye Clinic</strong></header>
-<section class="hero">
-  <h1>Staging test website</h1>
-  <p>This page exists only to test ZUVOORA Engage before launch. The chat button at the bottom
-  right is the staging chat assistant. Everything here is made up: please do not enter real
-  health or personal information.</p>
-</section>
-<main>
-  <div class="card"><h2>Eye examinations</h2><p>Made-up service for testing.</p></div>
-  <div class="card"><h2>Contact lenses</h2><p>Made-up service for testing.</p></div>
-  <div class="card"><h2>Children's eye care</h2><p>Made-up service for testing.</p></div>
+<a class="skip" href="#main">Skip to main content</a>
+
+<div class="topbar" role="note">
+  <div class="wrap">
+    <span>Mon–Fri 08:00–17:00 · Sat 09:00–14:00</span>
+    <span>Wuse 2, Abuja · +234 000 000 0000</span>
+  </div>
+</div>
+
+<header class="site">
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="ZUVOORA Demo Eye Clinic, home">
+      <svg width="44" height="44" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#0e6e70"/><ellipse cx="32" cy="32" rx="22" ry="12" fill="none" stroke="#fff" stroke-width="5"/><circle cx="32" cy="32" r="7" fill="#fff"/></svg>
+      <span><strong>ZUVOORA Demo Eye Clinic</strong><small>Eye care in Wuse 2, Abuja</small></span>
+    </a>
+    <nav class="main" aria-label="Main">
+      <span class="links">
+        <a href="#services">Services</a>
+        <a href="#about">About us</a>
+        <a href="#visit">Visit us</a>
+        <a href="#faqs">FAQs</a>
+      </span>
+      <details class="menu">
+        <summary>Menu</summary>
+        <div>
+          <a href="#services">Services</a>
+          <a href="#about">About us</a>
+          <a href="#visit">Visit us</a>
+          <a href="#faqs">FAQs</a>
+        </div>
+      </details>
+      <a class="btn btn-sm" href="#visit" data-engage-open="booking">Book appointment</a>
+    </nav>
+  </div>
+</header>
+
+<main id="main">
+  <section class="hero" id="top" aria-labelledby="hero-title">
+    <div class="wrap">
+      <div>
+        <span class="pill">Eye care for the whole family</span>
+        <h1 id="hero-title">Clear vision, caring hands.</h1>
+        <p class="lead">Eye examinations, children's eye tests, contact lenses, glasses and eye
+          screening in the heart of Wuse 2. Book a time that suits you in under a minute, any time
+          of day.</p>
+        <div class="actions">
+          <a class="btn" href="#visit" data-engage-open="booking">Book appointment</a>
+          <button type="button" class="btn btn-light" data-engage-open>Ask a question</button>
+        </div>
+        <ul class="trust">
+          <li>Optometrists and a consultant ophthalmologist</li>
+          <li>Children from age 4</li>
+          <li>HMO patients welcome</li>
+        </ul>
+      </div>
+      <div class="hero-art" aria-label="Opening hours at a glance">
+        <h3><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="none" stroke="#0e6e70" stroke-width="2"/><path d="M12 6v6l4 2" fill="none" stroke="#0e6e70" stroke-width="2" stroke-linecap="round"/></svg>Opening hours</h3>
+        <div class="card-line"><span>Monday – Friday</span><strong>08:00 – 17:00</strong></div>
+        <div class="card-line"><span>Saturday</span><strong>09:00 – 14:00</strong></div>
+        <div class="card-line"><span>Sunday</span><strong>Closed</strong></div>
+        <div class="card-line"><span>Online booking and questions</span><strong>Any time</strong></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="services" aria-labelledby="services-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="services-title">Our services</h2>
+        <p>Clear prices, no surprises. Ask our assistant anything about a service before you book.</p>
+      </div>
+      <div class="grid">
+        <article class="card">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z" fill="none" stroke="#0e6e70" stroke-width="2"/><circle cx="12" cy="12" r="3" fill="#0e6e70"/></svg></div>
+          <h3>Comprehensive eye examination</h3>
+          <p>A full check of your vision and eye health, including a glasses prescription and a look at the back of the eye. Suitable for adults and teenagers.</p>
+          <div class="meta"><span>30 minutes</span><span class="price">₦15,000</span></div>
+        </article>
+        <article class="card">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4" fill="none" stroke="#0e6e70" stroke-width="2"/><path d="M5 21c0-4 3-7 7-7s7 3 7 7" fill="none" stroke="#0e6e70" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <h3>Children's eye test</h3>
+          <p>A friendly, play-based eye test for children aged 4 and over. A parent or guardian should come with the child.</p>
+          <div class="meta"><span>30 minutes</span><span class="price">₦10,000</span></div>
+        </article>
+        <article class="card">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="#0e6e70" stroke-width="2"/><path d="M6.5 14.5c3 2 8 2 11 0" fill="none" stroke="#0e6e70" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <h3>Contact lens fitting</h3>
+          <p>Measurements, trial lenses and a lesson on putting in, removing and caring for your lenses, with a follow-up check.</p>
+          <div class="meta"><span>45 minutes</span><span class="price">₦20,000 <small>incl. trial lenses</small></span></div>
+        </article>
+        <article class="card">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4" fill="none" stroke="#0e6e70" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <h3>Glaucoma screening</h3>
+          <p>Eye pressure measurement, a visual field test and a check of the optic nerve. Recommended every year if you are over 40 or have a family history of glaucoma.</p>
+          <div class="meta"><span>30 minutes</span><span class="price">₦18,000</span></div>
+        </article>
+        <article class="card">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z" fill="none" stroke="#0e6e70" stroke-width="2"/></svg></div>
+          <h3>Diabetic eye screening</h3>
+          <p>A check of the retina for changes caused by diabetes. People with diabetes should have one every year. Your pupils may be dilated, so please do not drive afterwards.</p>
+          <div class="meta"><span>30 minutes</span><span class="price">₦18,000</span></div>
+        </article>
+        <article class="card">
+          <div class="icon"><svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true"><circle cx="6.5" cy="14" r="4" fill="none" stroke="#0e6e70" stroke-width="2"/><circle cx="17.5" cy="14" r="4" fill="none" stroke="#0e6e70" stroke-width="2"/><path d="M10.5 14h3M2.5 14 4 8M21.5 14 20 8" fill="none" stroke="#0e6e70" stroke-width="2" stroke-linecap="round"/></svg></div>
+          <h3>Glasses and frames</h3>
+          <p>Frames for adults and children. Bring your prescription, or have an eye examination with us first. Most glasses are ready within 5 working days.</p>
+          <div class="meta"><span>Optical shop</span><span class="price">Frames from ₦25,000</span></div>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" aria-labelledby="book-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="book-title">Book in three steps</h2>
+        <p>No phone queue, no waiting for a call back. Your time is confirmed straight away.</p>
+      </div>
+      <ol class="steps">
+        <li><h3>Choose a service</h3><p>Click <strong>Book appointment</strong> and pick the visit you need.</p></li>
+        <li><h3>Pick a free time</h3><p>You see the clinic's real free times and choose the one that suits you.</p></li>
+        <li><h3>Get your confirmation</h3><p>A confirmation arrives by email, with a reminder before your visit.</p></li>
+      </ol>
+      <a class="btn" href="#visit" data-engage-open="booking">Book appointment</a>
+    </div>
+  </section>
+
+  <section id="about" aria-labelledby="about-title">
+    <div class="wrap">
+      <div class="about">
+        <div>
+          <h2 id="about-title">A friendly eye clinic in Wuse 2</h2>
+          <p>We look after the eyes of families across Abuja, from a child's first eye test to
+            regular screening for glaucoma and diabetic eye disease. Our optometrists and our
+            consultant ophthalmologist take time to explain every result in plain language.</p>
+          <p>Have a question before you come in? Our assistant answers questions about our
+            services, prices and opening hours at any time, and can book your visit.</p>
+        </div>
+        <ul>
+          <li>Modern equipment for eye examinations and screening</li>
+          <li>Separate, child-friendly testing for young patients</li>
+          <li>HMO patients welcome; payment by cash, POS or bank transfer</li>
+          <li>Free parking and a step-free entrance</li>
+        </ul>
+      </div>
+      <h3>Our team</h3>
+      <div class="team">
+        <div class="person"><div class="avatar" aria-hidden="true">A</div><h3>Dr. Ada</h3><p>Consultant ophthalmologist</p></div>
+        <div class="person"><div class="avatar" aria-hidden="true">T</div><h3>Tunde</h3><p>Optometrist</p></div>
+        <div class="person"><div class="avatar" aria-hidden="true">N</div><h3>Ngozi</h3><p>Optometrist and contact lens specialist</p></div>
+        <div class="person"><div class="avatar" aria-hidden="true">H</div><h3>Halima</h3><p>Front desk and patient care</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt" id="visit" aria-labelledby="visit-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="visit-title">Visit us</h2>
+        <p>Plot 00, Demo Close, Wuse 2, Abuja · +234 000 000 0000</p>
+      </div>
+      <div class="visit">
+        <div class="card">
+          <h3>Opening hours</h3>
+          <table class="hours">
+            <caption class="skip">Opening hours</caption>
+            <tbody>
+              <tr><th scope="row">Monday – Friday</th><td>08:00 – 17:00</td></tr>
+              <tr><th scope="row">Saturday</th><td>09:00 – 14:00</td></tr>
+              <tr><th scope="row">Sunday</th><td>Closed</td></tr>
+            </tbody>
+          </table>
+          <p style="margin-top:16px">Free parking in front of the clinic. The entrance is step-free.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:10px">
+            <a class="btn" href="#visit" data-engage-open="booking">Book appointment</a>
+            <button type="button" class="btn btn-light" data-engage-open>Ask a question</button>
+          </div>
+        </div>
+        <div class="map" role="img" aria-label="Illustrated map: the clinic is on Demo Close in Wuse 2, Abuja">
+          <svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+            <rect width="400" height="300" fill="#e8f4f3"/>
+            <g stroke="#ffffff" stroke-width="16" stroke-linecap="round"><path d="M-10 90 H410"/><path d="M-10 210 H410"/><path d="M120 -10 V310"/><path d="M290 -10 V310"/></g>
+            <g stroke="#d2eae8" stroke-width="6"><path d="M-10 150 H410"/><path d="M200 -10 V310"/></g>
+            <g fill="#cfe3e1"><rect x="20" y="110" width="80" height="80" rx="8"/><rect x="140" y="20" width="50" height="55" rx="8"/><rect x="215" y="20" width="60" height="55" rx="8"/><rect x="310" y="110" width="70" height="80" rx="8"/><rect x="20" y="230" width="80" height="55" rx="8"/><rect x="310" y="230" width="70" height="55" rx="8"/></g>
+            <text x="130" y="84" font-size="12" fill="#506070" font-family="system-ui, sans-serif">Demo Close</text>
+            <g transform="translate(245 168)"><path d="M0 -42c-14 0-24 10-24 23 0 17 24 41 24 41s24-24 24-41c0-13-10-23-24-23z" fill="#0e6e70"/><circle cy="-20" r="9" fill="#fff"/></g>
+            <rect x="148" y="226" width="194" height="30" rx="15" fill="#ffffff"/><text x="245" y="246" text-anchor="middle" font-size="13" font-weight="700" fill="#0b2258" font-family="system-ui, sans-serif">ZUVOORA Demo Eye Clinic</text>
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="faqs" aria-labelledby="faq-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="faq-title">Frequently asked questions</h2>
+        <p>Can't find your answer? <button type="button" class="btn btn-sm btn-light" data-engage-open>Ask our assistant</button></p>
+      </div>
+      <div class="faqs">
+        <details class="faq"><summary>Do I need an appointment?</summary><p>Appointments are recommended so we can see you on time. You can book online from our website or in the chat. Walk-ins are welcome when there is space, but you may need to wait.</p></details>
+        <details class="faq"><summary>How long does an eye examination take?</summary><p>About 30 minutes. Allow up to an hour if your pupils need to be dilated.</p></details>
+        <details class="faq"><summary>Do you see children?</summary><p>Yes. We see children from age 4 for eye tests, with a parent or guardian present. Book a Children's eye test.</p></details>
+        <details class="faq"><summary>Do you accept HMO?</summary><p>Yes, we accept several HMOs. Please bring your HMO card and an ID, and check with your HMO beforehand that eye care is covered by your plan.</p></details>
+        <details class="faq"><summary>What should I bring to my appointment?</summary><p>Your current glasses or contact lenses, any previous prescription, a list of the medicines you take, and your HMO card if you use one.</p></details>
+        <details class="faq"><summary>How can I pay?</summary><p>By cash, POS (debit card) or bank transfer.</p></details>
+        <details class="faq"><summary>Is there parking?</summary><p>Yes, free parking is available in front of the clinic.</p></details>
+        <details class="faq"><summary>How do I cancel or change my appointment?</summary><p>Use the link in your confirmation email, or contact the clinic. Please let us know at least 24 hours before if you cannot come.</p></details>
+      </div>
+    </div>
+  </section>
+
+  <section aria-label="Eye emergencies" style="padding-top:0">
+    <div class="wrap">
+      <div class="emergency">
+        <svg width="32" height="32" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><path d="M12 3 2 21h20L12 3z" fill="none" stroke="#8a4b00" stroke-width="2" stroke-linejoin="round"/><path d="M12 10v5M12 18v.5" stroke="#8a4b00" stroke-width="2" stroke-linecap="round"/></svg>
+        <div>
+          <h2>Eye emergency?</h2>
+          <p>If you have sudden loss of vision, an injury to the eye, a chemical in the eye or severe
+            eye pain, go to the nearest hospital emergency department immediately. Do not wait for an
+            appointment.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section aria-labelledby="cta-title" style="padding-top:0">
+    <div class="wrap">
+      <div class="cta">
+        <div>
+          <h2 id="cta-title">Ready for your eye check?</h2>
+          <p>Choose a time online in under a minute. We will send you a confirmation and a reminder.</p>
+        </div>
+        <a class="btn btn-light" href="#visit" data-engage-open="booking">Book appointment</a>
+      </div>
+    </div>
+  </section>
 </main>
-<p class="note">Test website for ZUVOORA Engage staging. Not a real clinic.</p>
-<script src="https://staging-api-engage.zuvoora.com/widget/v1/loader.js" data-engage-key="REPLACE_WIDGET_KEY" async></script>
+
+<footer>
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <h3>ZUVOORA Demo Eye Clinic</h3>
+        <p>Plot 00, Demo Close, Wuse 2, Abuja<br>+234 000 000 0000</p>
+      </div>
+      <div>
+        <h3>Opening hours</h3>
+        <p>Mon–Fri 08:00–17:00<br>Sat 09:00–14:00<br>Sun closed</p>
+      </div>
+      <div>
+        <h3>Explore</h3>
+        <p><a href="#services">Services</a><br><a href="#about">About us</a><br><a href="#faqs">FAQs</a></p>
+      </div>
+    </div>
+    <p class="demo-note">
+      <strong>Demonstration website.</strong> ZUVOORA Demo Eye Clinic is a fictional clinic used to
+      demonstrate <strong>ZUVOORA Engage</strong> by ZubeVision Technologies Ltd.: the address, phone
+      number and team are not real. Please do not enter real health or personal information in the
+      chat. <span class="tag">Staging test website</span>
+    </p>
+  </div>
+</footer>
+
+<script src="https://staging-api-engage.zuvoora.com/widget/v1/loader.js" data-engage-key="REPLACE_WITH_WIDGET_KEY" async></script>
 </body>
 </html>

@@ -66,7 +66,9 @@ def install(app: FastAPI) -> None:
         response = await call_next(request)
         response.headers["X-Request-ID"] = request.state.request_id
         response.headers["X-Content-Type-Options"] = "nosniff"
-        response.headers["Cache-Control"] = "no-store"
+        # Nothing is cached unless a route opts in (the public widget launcher look-up, ADR-047).
+        if "cache-control" not in response.headers:
+            response.headers["Cache-Control"] = "no-store"
         return response
 
     @app.exception_handler(PayloadTooLarge)

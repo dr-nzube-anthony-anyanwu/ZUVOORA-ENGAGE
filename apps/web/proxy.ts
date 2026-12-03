@@ -1,7 +1,9 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { IDLE_COOKIE, idleTimeoutSeconds } from "@/lib/idle";
 
-const PROTECTED_PREFIXES = ["/dashboard", "/clinics", "/mfa", "/account"];
+const PROTECTED_PREFIXES = ["/dashboard", "/clinics", "/platform", "/mfa", "/account"];
+const HEARTBEAT_PATH = "/auth/heartbeat";
 
 /**
  * Refreshes the Supabase session cookie and redirects anonymous users away from protected pages.
@@ -34,8 +36,37 @@ export async function proxy(request: NextRequest) {
   const signedIn = Boolean(data?.claims?.sub);
 
   const path = request.nextUrl.pathname;
-  if (!signedIn && PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`))) {
+  const isProtected = PROTECTED_PREFIXES.some((p) => path === p || path.startsWith(`${p}/`));
+  if (!signedIn && isProtected) {
     return NextResponse.redirect(publicUrl(request, "/login"));
+  }
+
+  // Idle sign-out (ADR-047). Only real activity keeps a session alive: a page the person opens, a
+  // form they submit, or the browser's heartbeat while they are active. Background fetches (link
+  // prefetching, refreshes) are ignored, so an unattended screen still times out.
+  if (signedIn && (isProtected || path === HEARTBEAT_PATH)) {
+    const now = Date.now();
+    const last = Number(request.cookies.get(IDLE_COOKIE)?.value);
+    if (Number.isFinite(last) && last > 0 && now - last > idleTimeoutSeconds() * 1000) {
+      await supabase.auth.signOut({ scope: "local" });  // this browser only, not other devices
+      const out = NextResponse.redirect(publicUrl(request, "/login?reason=idle"));
+      for (const cookie of response.cookies.getAll()) out.cookies.set(cookie);
+      out.cookies.delete(IDLE_COOKIE);
+      return out;
+    }
+    const activity = request.headers.get("sec-fetch-mode") === "navigate"
+      || request.headers.has("next-action")
+      || path === HEARTBEAT_PATH
+      || !Number.isFinite(last) || last <= 0;
+    if (activity) {
+      response.cookies.set(IDLE_COOKIE, String(now), {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: request.headers.get("x-forwarded-proto") === "https" || request.nextUrl.protocol === "https:",
+        path: "/",
+        maxAge: 12 * 60 * 60,
+      });
+    }
   }
   return response;
 }

@@ -19,6 +19,16 @@ async function signIn(page: Page, user: { email: string; password: string }) {
 test("a patient books an appointment from the website chat", async ({ page }) => {
   const { tenantA, ownerA, widgetKey, clinicSite } = fx();
 
+  // Before any calendar is connected, the page's "Book appointment" button offers a call-back.
+  const visitor = await page.context().browser()!.newContext();
+  const before = await visitor.newPage();
+  await before.goto(`http://${clinicSite}:4180/?key=${widgetKey}`);
+  await before.getByRole("link", { name: "Book appointment" }).click();
+  const early = before.frameLocator('iframe[title="Clinic chat assistant"]');
+  await expect(early.getByText(/Online booking isn't available/)).toBeVisible();
+  await expect(early.getByRole("button", { name: "Send my details" })).toBeVisible();
+  await visitor.close();
+
   // Clinic setup: connect Cal.com and offer "Eye exam".
   await signIn(page, ownerA);
   await page.goto(`/clinics/${tenantA}/scheduling`);
@@ -32,9 +42,10 @@ test("a patient books an appointment from the website chat", async ({ page }) =>
   const patient = await page.context().browser()!.newContext();
   const site = await patient.newPage();
   await site.goto(`http://${clinicSite}:4180/?key=${widgetKey}`);
-  await site.getByRole("button", { name: "Chat with us" }).click();
+  // The page's own "Book appointment" button opens the chat straight at the booking steps.
+  await site.getByRole("link", { name: "Book appointment" }).click();
   const chat = site.frameLocator('iframe[title="Clinic chat assistant"]');
-  await chat.getByRole("button", { name: "Book an appointment" }).click();
+  await expect(chat.getByText("What would you like to book?")).toBeVisible();
   await chat.getByRole("button", { name: "Eye exam · 30 min" }).click();
   await chat.locator(".times .choice").first().click();
   const details = chat.locator(".booking-form");

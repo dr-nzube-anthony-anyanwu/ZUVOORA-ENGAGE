@@ -94,3 +94,38 @@ test("owner sees the embed snippet; receptionist cannot change the widget", asyn
     await page.context().clearCookies();
   }
 });
+
+test("buttons on the clinic's own page open the chat and the booking steps", async ({ page }) => {
+  const { widgetKey, clinicSite, runId } = fx();
+  await page.goto(`http://${clinicSite}:4180/?key=${widgetKey}`);
+  await page.getByRole("button", { name: "Ask a question" }).click();
+  const chat = page.frameLocator('iframe[title="Clinic chat assistant"]');
+  await expect(chat.getByText(`Hello from E2E Clinic A ${runId}`)).toBeVisible();
+  // With the chat already open, "Book appointment" asks it for the booking steps. Clinic A's
+  // calendar is connected by widget-booking.spec; when this file runs alone it has none, and the
+  // patient is offered a call-back instead.
+  await page.getByRole("link", { name: "Book appointment" }).click();
+  await expect(chat.getByText(/What would you like to book\?|Online booking isn't available/)).toBeVisible();
+});
+
+test("only the page that embeds the chat can ask it for the booking steps", async ({ page }) => {
+  const { widgetKey, clinicSite } = fx();
+  await page.goto(`http://${clinicSite}:4180/?key=${widgetKey}`);
+  await page.getByRole("button", { name: "Ask a question" }).click();
+  const chat = page.frameLocator('iframe[title="Clinic chat assistant"]');
+  await expect(chat.getByRole("log")).toBeVisible();
+  // Another window (here a helper frame on the same page) sends the same message: ignored.
+  await page.evaluate(() => {
+    const target = document.querySelector<HTMLIFrameElement>('iframe[title="Clinic chat assistant"]')!;
+    const helper = document.createElement("iframe");
+    helper.style.display = "none";
+    document.body.append(helper);
+    const origin = new URL(target.src).origin;
+    (helper.contentWindow as unknown as { eval: (code: string) => void }).eval(
+      `parent.document.querySelector('iframe[title="Clinic chat assistant"]').contentWindow`
+      + `.postMessage({ type: "engage:start-booking" }, ${JSON.stringify(origin)})`,
+    );
+  });
+  await page.waitForTimeout(1500);
+  await expect(chat.getByText(/What would you like to book\?|Online booking isn't available/)).toHaveCount(0);
+});

@@ -56,6 +56,10 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
   confirms it. (A Calendly adapter is built and tested but switched off for the pilot until it has
   been tested live: `CALENDLY_ENABLED`.)
 - "Contact the clinic team" call-back requests at any point in the conversation.
+- Buttons on the clinic's own page can open the chat (`data-engage-open`), or go straight to the
+  booking steps (`data-engage-open="booking"`): the familiar "Book appointment" button, but with
+  live times and instant confirmation instead of a callback form.
+- The chat carries the clinic's own logo, brand colour and button text.
 
 ### For clinic staff (dashboard)
 | Area | What staff can do |
@@ -63,7 +67,7 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 | Clinic content | Profile, branches with structured opening hours and holidays, services and prices, FAQs — all with draft → review → publish |
 | Documents | Upload PDF, Word, text, Markdown, **photos and scanned PDFs** (read by AI); every extracted text must be reviewed and approved before the assistant can use it |
 | Website domains | Register domains and prove ownership with a DNS TXT record; the widget only loads on verified domains, which are re-checked daily |
-| Chat widget | Enable the widget, set the greeting, copy the embed snippet, rotate the public key |
+| Chat widget | Enable the widget, set the greeting, logo, brand colour (readable colours only) and button text, copy the embed snippet, rotate the public key |
 | Inbox | Call-back requests and conversations, with the reason for each answer; new → in progress → resolved |
 | Scheduling | Connect Cal.com with an API key (Calendly when enabled), choose which appointment types patients may book, set up booking webhooks, 2-hour reminders |
 | Appointments | See bookings made through the assistant and cancel them through the provider |
@@ -183,7 +187,7 @@ apps/
   widget/         Embeddable chat widget (loader + iframe)
   worker/         Placeholder; the worker lives in apps/api (python -m app.worker)
 supabase/
-  migrations/     Database schema, roles, RLS policies and functions (23 migrations)
+  migrations/     Database schema, roles, RLS policies and functions (24 migrations)
   tests/          pgTAP tests (tenancy, RLS, audit, jobs, booking, plans, usage, document AI,
                   demo requests, operations monitoring, data retention,
                   clinic closure)
@@ -331,9 +335,9 @@ The dashboard receives only browser-safe values (`NEXT_PUBLIC_SUPABASE_URL`,
 
 | Suite | Command | Scope | Current result* |
 |---|---|---|---|
-| Database (pgTAP) | `npm run db:test` | Roles, RLS and cross-tenant denial, audit immutability, content publishing, domains, documents, widget access, retrieval, jobs, scheduling, bookings, webhooks, plans, usage metering, document AI, demo requests, operations monitoring, data retention | 490 / 490 |
-| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision, logging) and integration tests through the real API and local Supabase | 647 passed, 4 skipped (Linux-only, live ClamAV in CI) |
-| End-to-end (Playwright) | `cd apps/web; npm run build; npm run test:e2e` | Real browser → dashboard → API → database, with local fakes for Cal.com and OpenRouter and two test "clinic websites" for cross-site embedding; account recovery; axe WCAG 2.2 AA checks on public pages, dashboard and widget | 25 / 25 |
+| Database (pgTAP) | `npm run db:test` | Roles, RLS and cross-tenant denial, audit immutability, content publishing, domains, documents, widget access, retrieval, jobs, scheduling, bookings, webhooks, plans, usage metering, document AI, demo requests, operations monitoring, data retention | 503 / 503 |
+| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision, logging) and integration tests through the real API and local Supabase | 669 passed, 4 skipped (Linux-only, live ClamAV in CI) |
+| End-to-end (Playwright) | `cd apps/web; npm run build; npm run test:e2e` | Real browser → dashboard → API → database, with local fakes for Cal.com and OpenRouter and two test "clinic websites" for cross-site embedding; account recovery; axe WCAG 2.2 AA checks on public pages, dashboard and widget | 30 / 30 |
 | AI evaluation | `pytest tests/integration/test_evaluation.py` (hostile-model mode, part of every run and CI; the capped live mode runs only with `EVAL_LIVE=1` and a dedicated key) | 46 synthetic cases: emergency, medical-advice safety, prompt injection, tenant isolation, answer quality | 100% in the safety categories; 93.8% quality (live run) |
 | Lint / types | `ruff check .`, `npm run lint`, `npm run typecheck` | | clean |
 | Secret leakage | `npm run check:bundle` | Fails the build if a server secret reaches browser files | pass |
@@ -455,7 +459,8 @@ Procedures: [production deployment](docs/operations/PRODUCTION_DEPLOYMENT.md),
 
 ## Security model
 - **Authentication:** Supabase Auth, invitation-only accounts, strong password policy, TOTP MFA
-  (required for platform admins). The API verifies ES256 JWTs against the project's JWKS.
+  (required for platform admins). The API verifies ES256 JWTs against the project's JWKS. The
+  dashboard signs people out after 15 minutes without activity, with a warning one minute before.
 - **Authorisation:** the tenant comes from the URL path and is checked against the user's
   membership and role server-side; the database enforces the same rules with RLS (forced on every
   tenant table) under restricted, non-login roles. Browser-supplied tenant ids, roles or plans are
@@ -524,6 +529,7 @@ integration, online payments.
 |---|---|
 | Start here (Windows) | [`docs/operations/START_HERE_WINDOWS.md`](docs/operations/START_HERE_WINDOWS.md) |
 | **Demo guide (step by step, end to end)** | [`docs/operations/DEMO_GUIDE.md`](docs/operations/DEMO_GUIDE.md) |
+| Demo clinic content (staging website and dashboard) | [`docs/operations/DEMO_CLINIC_CONTENT.md`](docs/operations/DEMO_CLINIC_CONTENT.md) |
 | Local development | [`docs/operations/LOCAL_DEVELOPMENT.md`](docs/operations/LOCAL_DEVELOPMENT.md) |
 | Implementation tracker and evidence | [`docs/operations/IMPLEMENTATION.md`](docs/operations/IMPLEMENTATION.md) |
 | Phased plan | [`docs/operations/PHASED_IMPLEMENTATION_PLAN.md`](docs/operations/PHASED_IMPLEMENTATION_PLAN.md) |
@@ -536,7 +542,7 @@ integration, online payments.
 | Support procedure for the pilot (draft) | [`docs/operations/SUPPORT_PROCEDURE.md`](docs/operations/SUPPORT_PROCEDURE.md) |
 | Production security checklist (go / no-go) | [`docs/security/PRODUCTION_SECURITY_CHECKLIST.md`](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) |
 | **Legal drafts for review** (privacy notice, patient notice template, terms, DPA) | [`docs/legal/`](docs/legal/README.md) |
-| Architecture decisions (ADR-001 – ADR-046) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
+| Architecture decisions (ADR-001 – ADR-047) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
 | Product requirements | [`docs/product/PRD.md`](docs/product/PRD.md), [`docs/product/PRD_FULL.md`](docs/product/PRD_FULL.md) |
 | Architecture and security design | [`docs/architecture/`](docs/architecture/) |
 | Tenancy, authorisation and RLS | [`docs/security/TENANCY_AND_RLS.md`](docs/security/TENANCY_AND_RLS.md) |

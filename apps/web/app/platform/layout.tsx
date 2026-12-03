@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
+import { IdleSignOut } from "@/components/IdleSignOut";
 import { NavLink } from "@/components/NavLink";
 import { Wordmark } from "@/components/marketing/Wordmark";
 import { ApiRequestError, apiGet, type Me } from "@/lib/api";
+import { idleTimeoutSeconds } from "@/lib/idle";
 
 export const dynamic = "force-dynamic";
 
@@ -28,6 +30,7 @@ export default async function PlatformLayout({ children }: { children: ReactNode
           <NavLink href="/platform/demo-requests">Demo requests</NavLink>
         </nav>
       </aside>
+      <IdleSignOut timeoutSeconds={idleTimeoutSeconds()} />
       <main className="workspace">
         {!me.mfa_verified && (
           <p className="notice-inline">

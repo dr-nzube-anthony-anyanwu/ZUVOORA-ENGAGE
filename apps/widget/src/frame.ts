@@ -4,7 +4,11 @@
  * is kept in memory only.
  */
 (() => {
-  type Config = { ticket: string; clinic: string; greeting: string; booking?: boolean };
+  type Config = {
+    ticket: string; clinic: string; greeting: string; booking?: boolean;
+    // Clinic branding (ADR-047): a colour the API has checked for contrast, and a re-encoded PNG.
+    brand_color?: string | null; on_brand?: string | null; logo?: string | null;
+  };
   type ApiError = { error?: { code?: string; message?: string; details?: { msg: string }[] } };
 
   const root = document.getElementById("engage-app");
@@ -22,6 +26,8 @@
   let config: Config = { ticket: "", clinic: "", greeting: "" };
   let token: string | null = null;
   let busy = false;
+  let ready = false;
+  let bookingRequested = params.get("start") === "booking";
 
   function el<K extends keyof HTMLElementTagNameMap>(
     tag: K, className?: string, text?: string,
@@ -34,8 +40,10 @@
 
   // ----- layout ---------------------------------------------------------------------------------
   const header = el("header", "head");
+  const brand = el("span", "brand");
   const title = el("strong", "title", "Clinic assistant");
-  header.append(title);
+  brand.append(title);
+  header.append(brand);
   const closeBtn = el("button", "close", "×");
   closeBtn.type = "button";
   closeBtn.setAttribute("aria-label", "Close chat");
@@ -91,10 +99,49 @@
     }
     title.textContent = config.clinic;
     document.title = `Chat with ${config.clinic}`;
+    applyBranding();
     bookOpen.hidden = !config.booking;
     app.append(header, log, handover, booking, form, actions, footer);
     addMessage("assistant", config.greeting);
+    ready = true;
+    if (bookingRequested) startBooking();
   }
+
+  function applyBranding(): void {
+    const hex = /^#[0-9a-f]{6}$/i;
+    if (config.brand_color && hex.test(config.brand_color) && config.on_brand && hex.test(config.on_brand)) {
+      document.documentElement.style.setProperty("--brand", config.brand_color);
+      document.documentElement.style.setProperty("--on-brand", config.on_brand);
+    }
+    if (config.logo && config.logo.startsWith("data:image/png;base64,")) {
+      const logo = el("img", "logo");
+      logo.src = config.logo;
+      logo.alt = "";  // decorative: the clinic's name is right next to it
+      brand.prepend(logo);
+      title.classList.add("with-logo");
+    }
+  }
+
+  // "Book appointment" buttons on the clinic's own page open the booking steps directly. Without
+  // online booking, the patient leaves their details and the clinic calls back to arrange a time.
+  function startBooking(): void {
+    bookingRequested = false;
+    if (config.booking) {
+      if (booking.hidden) void openBooking();
+      return;
+    }
+    addMessage("assistant",
+      "Online booking isn't available. Leave your details and the clinic will call you to arrange a time.");
+    showHandover();
+  }
+
+  // Only the page that embeds this chat may ask for the booking steps.
+  window.addEventListener("message", (event: MessageEvent) => {
+    if (!parentOrigin || event.source !== window.parent || event.origin !== parentOrigin) return;
+    if (!event.data || (event.data as { type?: string }).type !== "engage:start-booking") return;
+    if (ready) startBooking();
+    else bookingRequested = true;
+  });
 
   // ----- behaviour ------------------------------------------------------------------------------
   function addMessage(role: "visitor" | "assistant" | "system", text: string): void {

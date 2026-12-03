@@ -177,6 +177,12 @@ export async function removeFixtures(fixtures: E2EFixtures): Promise<void> {
     await db.query("delete from public.tenants where display_name = $1", [`E2E Closing Clinic ${fixtures.runId}`]);
     await db.query("delete from auth.users where email = $1", [`e2e.closing-owner.${fixtures.runId}@example.com`]);
     // Demo requests submitted from the public website during this run (synthetic addresses).
+    // ...and their notification jobs, which would otherwise stay queued and skew the pgTAP job counts.
+    await db.query(
+      "delete from app_private.jobs where kind = 'demo_request_alert' and payload->>'request_id' in "
+      + "(select id::text from public.demo_requests where email like $1)",
+      [`%.${fixtures.runId}@example.com`],
+    );
     await db.query("delete from public.demo_requests where email like $1", [`%.${fixtures.runId}@example.com`]);
   } finally {
     await db.end();

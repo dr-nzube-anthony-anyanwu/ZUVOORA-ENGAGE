@@ -2,6 +2,8 @@ import Link from "next/link";
 import { Wordmark } from "@/components/marketing/Wordmark";
 import { redirect } from "next/navigation";
 import { apiGet, ApiRequestError, type Me } from "@/lib/api";
+import { IdleSignOut } from "@/components/IdleSignOut";
+import { idleTimeoutSeconds } from "@/lib/idle";
 
 export const dynamic = "force-dynamic";
 
@@ -30,6 +32,7 @@ export default async function DashboardPage() {
 
   return (
     <main>
+      <IdleSignOut timeoutSeconds={idleTimeoutSeconds()} />
       <div className="topbar">
         <Wordmark size="sm" />
         <form action="/auth/signout" method="post">

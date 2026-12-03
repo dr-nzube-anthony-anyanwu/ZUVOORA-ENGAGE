@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { IdleSignOut } from "@/components/IdleSignOut";
+import { idleTimeoutSeconds } from "@/lib/idle";
 import type { ReactNode } from "react";
 import { NavLink } from "@/components/NavLink";
 import { Wordmark } from "@/components/marketing/Wordmark";
@@ -64,6 +66,7 @@ export default async function ClinicLayout({
           <button type="submit" className="link-button">Sign out</button>
         </form>
       </aside>
+      <IdleSignOut timeoutSeconds={idleTimeoutSeconds()} />
       <main className="workspace">
         {clinic.tenant.status === "pending" && (
           <p className="notice-inline">

@@ -1,6 +1,6 @@
 """Isolated document text extractor (Phase 2c, ADR-023).
 
-Run ONLY as a child process: `python -I extract_worker.py <pdf|docx|text|image> <vision_pages>`
+Run ONLY as a child process: `python -I extract_worker.py <pdf|docx|text|image|logo> <vision_pages>`
 with the file on stdin. It prints exactly one JSON object on stdout and never raises:
 {"ok": true, "text": ..., "page_count": n}, {"ok": true, "images": [...], "page_count": n} or
 {"ok": false, "error": "<code>"}.
@@ -9,6 +9,9 @@ Images (Phase 3g, ADR-041): photos and scanned PDF pages are decoded with Pillow
 PDFium, size-limited and re-encoded as fresh JPEGs. Re-encoding drops EXIF/GPS and all other
 metadata; only pixels leave this process, for an AI model to read. `vision_pages` (0 = AI reading
 not allowed) caps how many pages may be returned as images.
+
+Clinic logos (ADR-047) use the same decoder and limits and come back as a fresh PNG of at most
+256 x 256 pixels, transparency kept and no metadata: {"ok": true, "logo": "<base64 PNG>"}.
 
 It imports nothing from the application, receives no environment variables (so no secrets), has
 no database access, and on POSIX applies memory/CPU/file limits to itself before parsing.
@@ -28,6 +31,7 @@ import zipfile
 MAX_TEXT_CHARS = 300_000
 MAX_IMAGE_PIXELS = 40_000_000  # larger images are refused (decompression bombs)
 MAX_IMAGE_SIDE = 1600  # long side sent to the model, in pixels
+LOGO_SIDE = 256  # a clinic logo is shown at most 32 px high; 256 px covers sharp screens
 RENDER_DPI = 150
 JPEG_QUALITY = 85
 MIN_CHARS_PER_PAGE = 20  # less selectable text than this means the PDF is a scan
@@ -255,6 +259,36 @@ def _render_pdf(data: bytes, page_count: int, max_pages: int) -> list[str]:
         raise Rejected("malformed") from exc
 
 
+def _logo(data: bytes) -> str:
+    """A clinic logo as a fresh PNG (pixels only), long side ≤ LOGO_SIDE, transparency kept."""
+    from PIL import Image, ImageOps
+
+    Image.MAX_IMAGE_PIXELS = MAX_IMAGE_PIXELS
+    try:
+        with warnings.catch_warnings():
+            warnings.simplefilter("error", Image.DecompressionBombWarning)
+            with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as probe:
+                probe.verify()
+            with Image.open(io.BytesIO(data), formats=["PNG", "JPEG", "WEBP"]) as image:
+                if image.width * image.height > MAX_IMAGE_PIXELS:
+                    raise Rejected("too_complex")
+                image.seek(0)  # animated files: first frame only
+                image.load()
+                upright = ImageOps.exif_transpose(image).convert("RGBA")
+        upright.thumbnail((LOGO_SIDE, LOGO_SIDE))
+        clean = Image.new("RGBA", upright.size)
+        clean.paste(upright)  # a new image carries no metadata from the original
+        buffer = io.BytesIO()
+        clean.save(buffer, "PNG", optimize=True)
+        return base64.b64encode(buffer.getvalue()).decode("ascii")
+    except Rejected:
+        raise
+    except (Image.DecompressionBombError, Image.DecompressionBombWarning) as exc:
+        raise Rejected("too_complex") from exc
+    except Exception as exc:  # noqa: BLE001 - any decoder failure is a malformed file
+        raise Rejected("malformed") from exc
+
+
 def _is_scan(text: str, pages: int) -> bool:
     return len(text) < MIN_CHARS_PER_PAGE * max(pages, 1)
 
@@ -265,6 +299,10 @@ def main() -> None:
         vision_pages = int(sys.argv[2]) if len(sys.argv) == 3 else 0
         _limit_resources()
         data = sys.stdin.buffer.read()
+        if kind == "logo":
+            sys.stdout.write(json.dumps({"ok": True, "logo": _logo(data)}))
+            sys.stdout.flush()
+            return
         if kind == "image":
             if vision_pages < 1:
                 raise Rejected("vision_unavailable")

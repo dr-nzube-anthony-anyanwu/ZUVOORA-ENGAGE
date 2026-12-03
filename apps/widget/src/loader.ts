@@ -6,6 +6,11 @@
  * page is read except its hostname; nothing is written to the host page's storage or cookies.
  * The iframe is refused by the browser unless the page is on one of the clinic's verified
  * domains (frame-ancestors).
+ *
+ * Buttons or links on the clinic's own page can open the chat (ADR-047):
+ *   <button data-engage-open>Ask a question</button>
+ *   <a href="#" data-engage-open="booking">Book appointment</a>   (opens the booking steps)
+ * The button's colour and text come from the clinic's settings; `data-label` overrides the text.
  */
 (() => {
   const script = document.currentScript as HTMLScriptElement | null;
@@ -18,11 +23,11 @@
     return;
   }
   const apiOrigin = new URL(script.src).origin;
-  const label = (script.dataset.label ?? "Chat with us").slice(0, 40);
+  const ownLabel = script.dataset.label ? script.dataset.label.slice(0, 40) : null;
 
   const button = document.createElement("button");
   button.type = "button";
-  button.textContent = label;
+  button.textContent = ownLabel ?? "Chat with us";
   button.setAttribute("aria-haspopup", "dialog");
   button.setAttribute("aria-expanded", "false");
   button.style.cssText =
@@ -33,12 +38,16 @@
 
   let frame: HTMLIFrameElement | null = null;
 
-  function open(): void {
+  function open(mode?: "booking"): void {
+    if (frame && mode === "booking" && frame.contentWindow) {
+      frame.contentWindow.postMessage({ type: "engage:start-booking" }, apiOrigin);
+    }
     if (!frame) {
       frame = document.createElement("iframe");
       const src = new URL("/widget/v1/frame", apiOrigin);
       src.searchParams.set("key", key);
       src.searchParams.set("host", window.location.hostname);
+      if (mode === "booking") src.searchParams.set("start", "booking");
       frame.src = src.toString();
       frame.title = "Clinic chat assistant";
       // Scripts and forms inside the frame only; no top navigation, popups or downloads.
@@ -71,6 +80,30 @@
     if (event.origin !== apiOrigin || !frame || event.source !== frame.contentWindow) return;
     if (event.data && (event.data as { type?: string }).type === "engage:close") close();
   });
+
+  // Page buttons: [data-engage-open] opens the chat; [data-engage-open="booking"] the booking steps.
+  document.addEventListener("click", (event: MouseEvent) => {
+    const target = event.target instanceof Element ? event.target.closest("[data-engage-open]") : null;
+    if (!target) return;
+    event.preventDefault();
+    open(target.getAttribute("data-engage-open") === "booking" ? "booking" : undefined);
+  });
+
+  // The clinic's button colour and text (public, cached). Any failure keeps the defaults.
+  const hex = /^#[0-9a-f]{6}$/i;
+  fetch(new URL(`/widget/v1/launcher?key=${key}`, apiOrigin).toString(), { credentials: "omit" })
+    .then((response) => (response.ok ? response.json() : null))
+    .then((look: { brand_color?: string; on_brand?: string; label?: string } | null) => {
+      if (!look) return;
+      if (look.brand_color && hex.test(look.brand_color) && look.on_brand && hex.test(look.on_brand)) {
+        button.style.background = look.brand_color;
+        button.style.color = look.on_brand;
+      }
+      if (!ownLabel && typeof look.label === "string" && look.label.trim()) {
+        button.textContent = look.label.trim().slice(0, 40);
+      }
+    })
+    .catch(() => undefined);
 
   document.body.appendChild(button);
 })();

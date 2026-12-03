@@ -12,6 +12,7 @@ Trust model:
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import uuid
@@ -20,7 +21,7 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.config import Settings, get_settings
@@ -29,6 +30,7 @@ from app.db import Database
 from app.deps import get_db
 from app.errors import ApiError, log_security_event
 from app.schemas import StrictModel
+from app.services import branding
 from app.services.answering import booking_intent
 from app.services.answering.pipeline import FactsFirstResponder
 from app.services.assistant import (
@@ -60,6 +62,7 @@ LIMITS = {
     "booking_ip": (3600, 60),
     "booking_create_ip": (3600, 6),
     "booking_create_conversation": (3600, 4),
+    "launcher_ip": (60, 120),  # one look-up per page view of a clinic's website (browser-cached)
 }
 
 
@@ -173,6 +176,10 @@ class FrameConfigOut(BaseModel):
     clinic: str
     greeting: str
     booking: bool = False
+    # Clinic branding (ADR-047); absent = the ZUVOORA default look.
+    brand_color: str | None = None
+    on_brand: str | None = None
+    logo: str | None = None
 
 
 @router.post("/api/v1/public/widget/frame-config", response_model=FrameConfigOut)
@@ -197,11 +204,21 @@ def frame_config(
         raise ApiError(403, "widget_unavailable", "This chat is not available on this website.")
     with db.widget_transaction(clinic["tenant_id"]) as conn:
         booking = booking_intent.booking_available(conn)
+        look = conn.execute(
+            "select brand_color, logo_png from public.widget_configs where tenant_id = %s",
+            (clinic["tenant_id"],),
+        ).fetchone() or {}
+    color = look.get("brand_color")
+    on_brand = branding.text_on(color) if color else None
+    logo = look.get("logo_png")
     return FrameConfigOut(
         ticket=tokens.issue_ticket(body.key, host),
         clinic=clinic["display_name"],
         greeting=clinic["greeting"],
         booking=booking,
+        brand_color=color if on_brand else None,
+        on_brand=on_brand,
+        logo=f"data:image/png;base64,{base64.b64encode(logo).decode('ascii')}" if logo else None,
     )
 
 
@@ -455,6 +472,36 @@ def request_handover(
             (ctx.tenant_id, ctx.conversation_id, message),
         )
     return HandoverOut(message=message)
+
+
+# ----- chat button look (ADR-047) -----------------------------------------------------------------
+@router.get("/widget/v1/launcher", include_in_schema=False)
+def widget_launcher(
+    request: Request,
+    key: str = Query(default="", max_length=64),
+    db: Database = Depends(get_db),
+    tokens: WidgetTokens = Depends(get_widget_tokens),
+) -> JSONResponse:
+    """The chat button's colour and text for the clinic's website. Public: the key is public."""
+    look: dict = {}
+    with db.widget_transaction() as conn:
+        _hit(conn, tokens, request, "launcher_ip", _client_ip(request))
+        if KEY_RE.match(key):
+            look = conn.execute(
+                "select brand_color, launcher_label from app_private.widget_launcher(%s)", (key,)
+            ).fetchone() or {}
+    color = look.get("brand_color")
+    on_brand = branding.text_on(color) if color else None
+    body = {
+        "brand_color": color if on_brand else None,
+        "on_brand": on_brand,
+        "label": look.get("launcher_label"),
+    }
+    # The loader runs on the clinic's site, so any origin may read this public, cached answer.
+    return JSONResponse(
+        body,
+        headers={"Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*"},
+    )
 
 
 # ----- static assets (registered last so /widget/v1/frame is matched first) -----------------

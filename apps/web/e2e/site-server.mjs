@@ -17,5 +17,7 @@ createServer((req, res) => {
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
   res.end(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Clinic website</title></head>
 <body><h1>Clinic website</h1>
+<p><button type="button" data-engage-open>Ask a question</button>
+<a href="#book" data-engage-open="booking">Book appointment</a></p>
 <script src="${api}/widget/v1/loader.js" data-engage-key="${key}" async></script></body></html>`);
 }).listen(port, "127.0.0.1");

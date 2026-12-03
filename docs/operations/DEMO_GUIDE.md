@@ -8,6 +8,12 @@ will see**, and **what to say** to your audience.
 Everything here is a **local demonstration** with a sample clinic called *Lumen Eye Clinic
 (sample)*. It uses made-up data only. Never type real patient information into a demo.
 
+> **Presenting online instead?** The staging demonstration website
+> `https://staging-clinic-engage.zuvoora.com` (**ZUVOORA Demo Eye Clinic**, Wuse 2, Abuja) runs the
+> real chat with the clinic's logo and colour, "Book appointment" buttons that open the booking
+> steps directly, and content that matches the chat's answers. Set-up:
+> [DEMO_CLINIC_CONTENT.md](DEMO_CLINIC_CONTENT.md). The acts below work the same way there.
+
 ---
 
 ## Contents
