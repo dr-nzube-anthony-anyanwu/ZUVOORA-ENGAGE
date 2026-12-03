@@ -64,7 +64,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 44 | Malicious uploads | OK | Active-content PDF, macro Word file, zip bomb refused in the dashboard; EICAR detected by staging ClamAV (Windows Defender blocked the file itself from the browser). |
 | 45 | Webhook replay; Calendly live | OK | Bad/missing signatures → 401 on staging; replay protection unit-tested. Calendly hidden for the pilot (founder, 2026-12-01): `CALENDLY_ENABLED` off by default, the API refuses new Calendly connections (`provider_unavailable`), the dashboard and website offer Cal.com only. |
 | 46 | Failure drills | OK | Worker stop, DB unreachable, AI unreachable, Resend 401: alerts fired and the service recovered (fail-fast fix in v0.6.8). |
-| 47–51 | Legal and operations | OPEN | Privacy notice and terms review (R5), DPA per clinic and subprocessor list, incident runbook contacts, support procedure, founder go-ahead: 6I/6J. |
+| 47–51 | Legal and operations | OPEN | First drafts of the privacy notice, patient notice template, terms and DPA (with subprocessor list and retention schedule) are in `docs/legal/` for a lawyer's review (2026-12-03). Still to do: legal review and publication (R5), a signed DPA per clinic, incident runbook contacts, support procedure, the founder's second go-ahead: 6J. |
 
 ## Server (VPS)
 - [x] Ubuntu LTS is supported, with no pending security updates; unattended security upgrades are on.

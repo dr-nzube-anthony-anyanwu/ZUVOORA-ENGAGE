@@ -503,7 +503,8 @@ synthetic data (items 1–46).
 
 Still open before real clinics:
 - Privacy notice, terms and data processing agreement reviewed by a qualified professional and
-  linked from the website (the retention periods are provisional until then).
+  linked from the website (the retention periods are provisional until then). First drafts, with
+  questions for the lawyer, are in [`docs/legal/`](docs/legal/README.md).
 - Incident runbook contacts, a support procedure (contact address, response times), and the
   founder's second sign-off of the
   [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) (items 47–51).
@@ -529,6 +530,7 @@ integration, online payments.
 | Staging and production deployment | [`docs/operations/PRODUCTION_DEPLOYMENT.md`](docs/operations/PRODUCTION_DEPLOYMENT.md) |
 | Rollback, backups and recovery | [`docs/operations/ROLLBACK_AND_RECOVERY.md`](docs/operations/ROLLBACK_AND_RECOVERY.md) |
 | Production security checklist (go / no-go) | [`docs/security/PRODUCTION_SECURITY_CHECKLIST.md`](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) |
+| **Legal drafts for review** (privacy notice, patient notice template, terms, DPA) | [`docs/legal/`](docs/legal/README.md) |
 | Architecture decisions (ADR-001 – ADR-045) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
 | Product requirements | [`docs/product/PRD.md`](docs/product/PRD.md), [`docs/product/PRD_FULL.md`](docs/product/PRD_FULL.md) |
 | Architecture and security design | [`docs/architecture/`](docs/architecture/) |

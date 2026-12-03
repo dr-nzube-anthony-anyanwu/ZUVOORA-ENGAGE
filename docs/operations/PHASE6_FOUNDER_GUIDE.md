@@ -51,7 +51,7 @@ drill, and **your signature on the security checklist for made-up data (3 Dec)**
 
 | # | Task | Where |
 |---|---|---|
-| 1 | Resend tidy-up: delete the old **Full access** key "ZUVOORA ENGAGE" and the unused "Onboarding" key. Keep the two `…-supabase-smtp`/`…-auth-smtp` keys and the two `…-2026-12` app keys | resend.com → API Keys |
+| 1 | ✅ Resend tidy-up done (3 Dec): old full-access and unused onboarding keys deleted | resend.com |
 | 2 | **Find a lawyer** to review the privacy notice, terms and data processing agreement (Claude can prepare clearly marked drafts first) | Part 10 |
 | 3 | Write down the **incident contacts** (who is called if something goes wrong) and a **support procedure** (support email address, response times) | checklist items 49–50 |
 | 4 | **Talk to the three pilot clinics** | Part 11 |
@@ -1434,7 +1434,21 @@ country where your clinics are, to prepare or review:
 - [ ] **Retention schedule**: how long conversations, call-backs and records are kept.
 - [ ] **Incident (data breach) plan**: who to call and what deadlines apply.
 
-Give Claude the final texts. They are added to the website footer and the demo form.
+**✅ First drafts are ready (3 Dec)** in [`docs/legal/`](../legal/README.md): privacy notice,
+patient privacy notice template for clinics, clinic subscription terms with a pilot schedule, and
+a data processing agreement whose annexes cover the processing, security measures, subprocessors
+and retention schedule. The folder's README lists **10 questions for the lawyer**. Send the lawyer
+the whole folder.
+
+**How to use them:**
+1. Fill in the `[[...]]` placeholders you know (company RC number, registered address, contact
+   emails, fees, pilot period).
+2. Send the folder to the lawyer with the questions list. Ask them to correct the texts, not to
+   start from scratch.
+3. Give Claude the final texts. They are published on the website (`/privacy`, `/terms`), linked
+   in the footer, next to the demo form and in the chat widget.
+
+The **incident (data breach) plan** is still to write: see checklist item 49.
 
 **You don't have a lawyer yet, and that's fine for now.** Everything technical can continue,
 including putting the system online with **made-up test data**. Only real patient conversations
