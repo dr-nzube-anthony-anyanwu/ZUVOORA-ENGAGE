@@ -238,11 +238,27 @@ volumes.
 
 ## 5. Changing a secret
 
-1. Create the new value at the provider. Keep the old one active.
-2. Update the password manager.
-3. Run `sudo nano /opt/zuvoora-engage/<env>/.env`, then (in `/opt/zuvoora-engage/app`)
-   `sudo deploy/scripts/deploy.sh <env> --current`. That recreates the containers with the new value.
-4. Check that everything is healthy, then revoke the old value at the provider.
+Rehearsed on 2026-12-03 with the staging Resend key (checklist item 25). One key at a time:
+
+1. **Create the new value at the provider.** Give it a dated name (for example
+   `engage-staging-app-2026-12`). Keep the old one active. Save the new value in the password
+   manager straight away (most providers show it only once).
+2. **Put it on the server:** `sudo nano /opt/zuvoora-engage/<env>/.env`, replace only the value
+   after the `=`, save. Then `sudo deploy/scripts/preflight.sh <env>` (must say `Preflight OK`) and
+   `sudo deploy/scripts/deploy.sh <env> --current`, which recreates the containers with the new value.
+3. **Prove the new value works** without printing it, by reading it from the env file. For a
+   Resend key (422 = accepted, the empty test email is refused; 401 = invalid; nothing is sent):
+   ```bash
+   sudo bash -c 'K=$(grep "^RESEND_API_KEY=" /opt/zuvoora-engage/<env>/.env | cut -d= -f2-); curl -s -o /dev/null -w "%{http_code}
+" -X POST https://api.resend.com/emails -H "Authorization: Bearer $K" -H "Content-Type: application/json" -d "{}"'
+   ```
+   Then trigger one real action that uses it (for email: a demo request, which emails the operator).
+4. **Revoke the old value at the provider.** Read the name twice: staging and production keys look
+   alike. Afterwards, check the provider's key list still shows every key that is in use, and run
+   step 3's check for **both** environments.
+5. **Prove the old value is dead** while it is still in the password manager (`read -rs OLDKEY`,
+   then the same request with `$OLDKEY`; expect 401; `unset OLDKEY`). Only then delete or mark the
+   old entry "REVOKED <date>".
 
 **`INTEGRATIONS_ENCRYPTION_KEY` is different.** Put the new key in `INTEGRATIONS_ENCRYPTION_KEY`
 and the old one in `INTEGRATIONS_ENCRYPTION_KEY_PREVIOUS`. Remove the old key only after the

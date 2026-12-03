@@ -500,7 +500,7 @@ review, and Calendly switched off until it can be tested live.
 Still open before real clinics:
 - Privacy notice, terms and data processing agreement reviewed by a qualified professional and
   linked from the website (the retention periods are provisional until then).
-- A secret rotation drill, and the founder's signature on the
+- The founder's signature on the
   [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md).
 - Stored-file clean-up when a clinic is deleted; a nonce-based Content Security Policy;
   an independent security assessment.
