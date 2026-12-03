@@ -13,7 +13,7 @@ accounts, your money or your secrets.
 > pilot clinics.
 
 
-## ⭐ Where you are now (updated 2026-12-02)
+## ⭐ Where you are now (updated 2026-12-03)
 
 **Already done ✅**
 
@@ -41,24 +41,21 @@ accounts, your money or your secrets.
 | **Part 3** Cloudflare looked at: the four Engage names are free; the Resend email records exist; SSL mode is "Full" (automatic) on the Free plan | 27 Nov |
 | Production database linked (Job 0), and Claude copied in the full database structure: all 19 migrations, schema check clean | 26 Nov |
 
-**Still to do, in this order 👇** (stage 6I, Part 9, steps 9.18–9.27; production with **test data only**)
+**Stage 6I is complete ✅ (2–3 Dec).** ZUVOORA Engage is live at `https://engage.zuvoora.com`
+with made-up data only. Done: production settings and keys, first and nightly backups, deploy
+(v0.6.10, then v0.6.11), your admin account with two-factor login, backup alerts, three uptime
+monitors, SSL Labs A+, virus-scanner check, log review, production restore drill, key rotation
+drill, and **your signature on the security checklist for made-up data (3 Dec)**.
 
-| # | Task | Time |
+**Still to do, in this order 👇** (stage 6J needs all of these before the first real clinic)
+
+| # | Task | Where |
 |---|---|---|
-| 1 | **9.18** Written go-ahead for production v0.6.10 | 1 min |
-| 2 | **9.19** Production database keys; switch off the old-style keys | 10 min |
-| 3 | **9.20** Production settings file on the server | 15 min |
-| 4 | **9.21** Safety check | 1 min |
-| 5 | **9.22** Backup settings and a first production backup | 10 min |
-| 6 | **9.23** Deploy production (Claude gives the line) | 5 min |
-| 7 | **9.24** Production admin account with two-factor login | 10 min |
-| 8 | **9.25** Nightly backups and alerts for production | 5 min |
-| 9 | **9.26** UptimeRobot monitors for production | 5 min |
-| 10 | **9.27** Final checks with Claude, then sign the security checklist | ~1 hour |
-
-Stages 6E–6H are complete on staging (1–2 Dec): practice copy online, real services connected,
-backups and restore drill, security tests, the checklist review, Calendly hidden for the pilot
-and automatic deletion of old data (v0.6.10).
+| 1 | Resend tidy-up: delete the old **Full access** key "ZUVOORA ENGAGE" and the unused "Onboarding" key. Keep the two `…-supabase-smtp`/`…-auth-smtp` keys and the two `…-2026-12` app keys | resend.com → API Keys |
+| 2 | **Find a lawyer** to review the privacy notice, terms and data processing agreement (Claude can prepare clearly marked drafts first) | Part 10 |
+| 3 | Write down the **incident contacts** (who is called if something goes wrong) and a **support procedure** (support email address, response times) | checklist items 49–50 |
+| 4 | **Talk to the three pilot clinics** | Part 11 |
+| 5 | When 2–4 are done: sign the checklist again for real clinics (items 47–51), then onboard clinic 1 | stage 6J |
 
 **Later (Claude will tell you when):** official email addresses (6.2b, optional), making the
 GitHub images public (6.8b), putting secrets on the server (Part 7), web addresses and the
@@ -1259,10 +1256,10 @@ data only**: no real clinic and no real patient. Pilot clinics come in stage 6J.
 Rules, as always: secrets go **Bitwarden → server**, never into the chat. On the server, run
 `sudo -v` first and paste **one line at a time**.
 
-#### 9.18 — Your written go-ahead (1 min)
+#### 9.18 — Your written go-ahead (1 min) ✅
 Type to Claude: **"I approve production release v0.6.10, test data only"**.
 
-#### 9.19 — Production database: keys (10 min)
+#### 9.19 — Production database: keys (10 min) ✅
 Supabase → project **`zuvoora-engage-production`**. Check the name at the top: it must **not**
 be "ZUVOORA ENGAGE" (that is staging).
 1. **Secret key for the production server:** **Project Settings → API Keys → Secret keys → Create
@@ -1277,7 +1274,7 @@ be "ZUVOORA ENGAGE" (that is staging).
    production **database password** (made when the project was created). If either is missing,
    tell Claude before going on.
 
-#### 9.20 — Create the production settings file on the server (15 min)
+#### 9.20 — Create the production settings file on the server (15 min) ✅
 1. `ssh engage-vps`, then `sudo -v`.
 2. Bring the deployment files up to date:
    ```bash
@@ -1322,14 +1319,14 @@ be "ZUVOORA ENGAGE" (that is staging).
 
    When Ctrl+W finds no `REPLACE`, save (**Ctrl+O, Enter**) and exit (**Ctrl+X**).
 
-#### 9.21 — Safety check (1 min)
+#### 9.21 — Safety check (1 min) ✅
 ```bash
 sudo /opt/zuvoora-engage/app/deploy/scripts/preflight.sh production
 ```
 You want **`Preflight OK`**. It also proves that no secret is the same as on staging (checklist
 item 21). Send Claude the output.
 
-#### 9.22 — Backup settings and a first backup, before the deploy (10 min)
+#### 9.22 — Backup settings and a first backup, before the deploy (10 min) ✅
 1. Copy the backup template, locked:
    ```bash
    sudo install -m 600 -o root -g root /opt/zuvoora-engage/app/deploy/env/backup.env.example /opt/zuvoora-engage/production/backup.env
@@ -1351,13 +1348,13 @@ item 21). Send Claude the output.
    ```
    It must end with **`backup OK`**. Send Claude the last lines (they contain sizes only).
 
-#### 9.23 — Deploy production (5 min)
+#### 9.23 — Deploy production (5 min) ✅
 Claude gives you **one exact line** with the same API image staging runs and the production
 dashboard image. It waits until all four parts are healthy and runs its own checks; if anything
 fails it puts things back by itself. Send Claude the whole output. Claude then checks it from
 outside.
 
-#### 9.24 — Your production admin account, with two-factor login (10 min)
+#### 9.24 — Your production admin account, with two-factor login (10 min) ✅
 Sign-ups are off, so the first admin is made by hand (supabase: project
 **`zuvoora-engage-production`**, check the name):
 1. **Authentication → Users → Add user → Create new user**: your admin email, a new password from
@@ -1373,7 +1370,7 @@ Sign-ups are off, so the first admin is made by hand (supabase: project
    your authenticator app **straight away** (name the entry "Engage PRODUCTION").
 4. You see the platform console with **no clinics**. Tell Claude.
 
-#### 9.25 — Switch on nightly backups and alerts for production (5 min)
+#### 9.25 — Switch on nightly backups and alerts for production (5 min) ✅
 ```bash
 sudo systemctl enable --now engage-backup@production.timer
 ```
@@ -1388,13 +1385,13 @@ systemctl list-timers 'engage-backup@*' --no-pager
 ```
 The last command lists **two** timers (staging and production). Send Claude the output.
 
-#### 9.26 — UptimeRobot monitors for production (5 min)
+#### 9.26 — UptimeRobot monitors for production (5 min) ✅
 UptimeRobot → **New monitor** → **HTTP(s)**, every 5 minutes, alert to your email:
 - `https://api-engage.zuvoora.com/health/ready` (name: Engage production API)
 - `https://api-engage.zuvoora.com/health/worker` (name: Engage production worker)
 - `https://engage.zuvoora.com/` (name: Engage production dashboard)
 
-#### 9.27 — Final production checks (with Claude, about 1 hour, can be split)
+#### 9.27 — Final production checks (with Claude, about 1 hour, can be split) ✅
 Claude guides each one when you get there:
 1. **SSL Labs** grade for both production names (Claude runs it; must be **A** or better).
 2. **Virus scanner stopped → upload refused** (5 min on production, then the scanner restarts).

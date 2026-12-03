@@ -13,9 +13,11 @@ conversation to the clinic team whenever a person is needed. Clinic staff manage
 web dashboard; ZubeVision manages clinics, plans and usage from a platform console.
 
 > **Status (2026-12-03):** Phases 0–5 and the design track are complete and accepted. Phase 6 is
-> in progress: a fully tested **staging** environment has run since 28 November, and
-> **production** went live on 2 December 2026 (now on release `v0.6.11`) at
-> [engage.zuvoora.com](https://engage.zuvoora.com). Production holds **synthetic data only**.
+> in progress, with stages 6A–6I complete: a fully tested **staging** environment has run since
+> 28 November, and **production** went live on 2 December 2026 (now on release `v0.6.11`) at
+> [engage.zuvoora.com](https://engage.zuvoora.com). Production has passed its restore and
+> secret-rotation drills, and its security checklist was signed by the founder on 3 December for
+> **synthetic data only**.
 > Real clinics and patient conversations wait for the privacy notice, terms and data processing
 > agreement to be reviewed by a qualified professional; the three-clinic pilot (stage 6J) follows.
 
@@ -485,7 +487,7 @@ Details: [`docs/security/TENANCY_AND_RLS.md`](docs/security/TENANCY_AND_RLS.md),
 | 3 | Widget, chat, retrieval, AI answers, evaluation, inbox, document AI (3g) | ✅ Accepted |
 | 4 | Scheduling (Cal.com, Calendly), booking, webhooks, reminders, email | ✅ Accepted |
 | 5 | Plans, entitlements, usage metering, quotas, analytics | ✅ Accepted |
-| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | ⏳ In progress: staging complete (6A–6H); production live with synthetic data (6I, 2026-12-02); pilot (6J) waits for the legal review |
+| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | ⏳ In progress: 6A–6I complete (production live with synthetic data, checklist signed 2026-12-03); pilot (6J) waits for the legal review |
 | 7 | WhatsApp, voice AI, ZUVOORA ecosystem integration | Not started; each needs its own business case and threat review |
 
 Phase 6 stages and their status: [`docs/operations/PHASED_IMPLEMENTATION_PLAN.md`](docs/operations/PHASED_IMPLEMENTATION_PLAN.md);
@@ -495,13 +497,16 @@ Done in Phase 6 so far: separate staging and production, hardened server, Cloudf
 strict TLS, release images scanned and pinned by digest, virus scanning of uploads, encrypted
 off-site backups with a passed restore drill, uptime monitoring and operations alerts, security
 testing (ZAP, scans, malicious uploads, failure drills), automatic data retention, a log privacy
-review, and Calendly switched off until it can be tested live.
+review, production restore and secret-rotation drills, SSL Labs A+, Calendly switched off until
+it can be tested live, and the founder's sign-off of the production security checklist for
+synthetic data (items 1–46).
 
 Still open before real clinics:
 - Privacy notice, terms and data processing agreement reviewed by a qualified professional and
   linked from the website (the retention periods are provisional until then).
-- The founder's signature on the
-  [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md).
+- Incident runbook contacts, a support procedure (contact address, response times), and the
+  founder's second sign-off of the
+  [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) (items 47–51).
 - Stored-file clean-up when a clinic is deleted; a nonce-based Content Security Policy;
   an independent security assessment.
 - Pilot onboarding of three clinics, one at a time (6J).

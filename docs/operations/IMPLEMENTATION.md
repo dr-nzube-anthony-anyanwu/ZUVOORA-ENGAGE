@@ -5,7 +5,7 @@ complete only after it has actually been verified; each entry names the commands
 and results it is based on. Architecture decisions are referenced as ADR-nnn
 (`docs/decisions/DECISION_LOG.md`).
 
-## Status at a glance (2026-12-03)
+## Status at a glance (2026-12-03, end of 6I)
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -15,7 +15,7 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | 3 | Widget, answering, AI, evaluation, inbox; 3g document AI | Accepted 2026-11-22 (3g added and verified the same day) |
 | 4 | Scheduling, booking, webhooks, reminders, email | Accepted 2026-11-22 |
 | 5 | Plans, entitlements, metering, quotas, analytics | Accepted 2026-11-22 |
-| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** 6A–6H complete (staging fully exercised, security-tested, backed up and restore-drilled). **6I:** production deployed 2026-12-02 (`v0.6.10`, synthetic data only, founder go-ahead recorded); final production checks under way. **6J** (pilot clinics) waits for reviewed legal documents (R5, D6). |
+| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** 6A–6I complete: staging fully exercised, security-tested, backed up and restore-drilled; production live since 2026-12-02 (now `v0.6.11`, synthetic data only), restore and rotation drills passed, security checklist signed by the founder for synthetic data (2026-12-03). **6J** (pilot clinics) waits for reviewed legal documents (R5, D6). |
 
 **Environments (2026-12-03)**
 
@@ -691,11 +691,13 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
     - **Finding:** after the revocation the Resend key list no longer contained `engage-production-app`, and the production key read from the production `.env` returned **401**: production could not send email (no clinic yet, so no message was lost). Most likely the similarly named production key was deleted together with the old staging key. **Fixed the same day:** new key `engage-production-app-2026-12` (sending-only), production `.env` updated, `preflight.sh production` OK, `deploy.sh production --current`, key check → **422**; a production demo request delivered the "New demo request" email to the founder's inbox.
     - Procedure improved (`PRODUCTION_DEPLOYMENT.md` §5): dated key names, check every environment's key from its env file after a revocation, check the provider's key list, and prove the old value dead before removing it from the password manager.
     - Resend account clean-up recommended (not done): an older **Full access** key "ZUVOORA ENGAGE" (last used 11 days ago) and the unused "Onboarding" key; keep `engage-supabase-auth-smtp` (staging Auth SMTP) and `engage-production-supabase-smtp`.
+- **Stage 6I complete (2026-12-03).** Production runs `v0.6.11` with synthetic data only; the same release as staging. Done in 6I: production keys and settings (preflight OK, no secret shared with staging), legacy Supabase keys disabled, first and nightly production backups, production deployment and outside checks, platform admin with MFA, backup timer and operations alerts, three uptime monitors, SSL Labs A+, scanner-stopped check, log privacy review (finding fixed in `v0.6.11`), production restore drill (74 s), secret rotation drill (finding fixed the same day). **The founder signed the production security checklist for production with synthetic data: "I have read the production security checklist and sign it for production with synthetic data, 2026-12-03."** Items 1–46 ticked (8, 27 and 39 as risk acceptances); 47–51 open.
+- **Next: stage 6J (pilot clinics)**, which waits for: privacy notice and terms reviewed and linked from the website; a data processing agreement and subprocessor list for each clinic; incident runbook contacts; a support procedure; and the founder's second sign-off. Recommended housekeeping: delete the Resend "ZUVOORA ENGAGE" full-access key and the unused "Onboarding" key.
   - **Documentation refresh (2026-12-03):** README (status, deployment and operations, configuration, test results, security model, roadmap), this tracker's status, environments and Phase 6 exit checklist, the phased plan (status per phase and per 6A–6J stage), `SCHEDULED_JOBS.md` (clean-up and retention), the security baseline (controls 13–16), the checklist evidence for production, the deployment plan status, `.env.example` (operations, pool, `CALENDLY_ENABLED`) and `CLAUDE.md` (current phase).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
 
-### Phase 6 exit checklist (status 2026-12-03)
+### Phase 6 exit checklist (status 2026-12-03, end of 6I)
 
 Evidence for each ticked item is in the stage entries above and in
 `docs/security/PRODUCTION_SECURITY_CHECKLIST.md` (item numbers in brackets).
@@ -733,7 +735,7 @@ Integrations confirmed on a public address
 - [x] AI answers and document reading enabled in staging with credit-limited keys; live evaluation recorded (2026-11-29).
 
 Pilot
-- [ ] Founder signs the production security checklist.
+- [x] Founder signs the production security checklist. — Signed for production with synthetic data, 2026-12-03 (items 1–46).
 - [ ] Pilot acceptance checklist complete; pilot clinics onboarded only after it is signed off (6J).
 
 ## Known issues and notes
