@@ -71,6 +71,14 @@ class TenantOut(BaseModel):
     status: TenantStatus
     timezone: str
     created_at: datetime
+    closed_at: datetime | None = None
+    delete_after: datetime | None = None
+
+
+class ConfirmClinicNameIn(StrictModel):
+    """A destructive platform action must name the clinic exactly (ADR-046)."""
+
+    confirm_name: str = Field(min_length=1, max_length=120)
 
 
 class TenantDetailOut(BaseModel):

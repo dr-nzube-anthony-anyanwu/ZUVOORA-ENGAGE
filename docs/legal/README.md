@@ -77,3 +77,7 @@ These are small and are made only after the texts are final:
 - Adjust the consent wording in the widget's call-back and booking forms if the lawyer changes it.
 - If the retention periods change, a new migration replaces `app_private.purge_expired_data()`.
 - Fill in checklist items 47–51 and the founder's second sign-off before the first real clinic.
+
+Built since the drafts were written (2026-12-03, ADR-046): closing a clinic, a complete data export
+(records plus uploaded files) and automatic deletion of the clinic with its stored files 30 days
+after closing (or sooner on request), as the terms (12.3) and DPA (8.2) describe.

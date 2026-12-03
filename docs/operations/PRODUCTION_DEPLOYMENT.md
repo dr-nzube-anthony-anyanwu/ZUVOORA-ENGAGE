@@ -233,6 +233,12 @@ Self-signup is off. In the production Supabase dashboard:
 | Stop staging to save memory | `sudo docker compose -p engage-staging stop` |
 | Clean old images (keeps those in use) | `sudo docker image prune -a --filter "until=720h"` |
 
+**A clinic leaves (ADR-046).** In the platform console, open the clinic → *Data export and
+closing*: download the export ZIP if the clinic asked for one and send it securely; then *Close
+clinic for good* (type the clinic's name). Staff access and the chat stop at once; the worker
+deletes the clinic and its files 30 days later, or within the hour after *Delete now*. Delete
+your own copy of the export once it has been handed over.
+
 Never run `docker system prune --volumes` or anything that touches ZUVOORA's containers or
 volumes.
 

@@ -131,9 +131,9 @@ party materially breaches it and does not fix the breach within [[14]] days of n
 the Clinic's content, conversations, call-back requests and appointments in a common format; then
 we delete the Clinic's data from the live system within [[30]] days, and from backups as they
 expire (at most 31 days later), unless the law requires us to keep it.
-*[[Engineering note: data export is a manual task today, and automatic deletion of a clinic's
-stored files on clinic deletion is still to be built (open Phase 6 item). Both must exist before
-real clinics.]]*
+*[[Built 2026-12-03 (ADR-046): ZubeVision closes the clinic (access and chat stop at once), can
+download a complete export (records as JSON plus every uploaded file) during the 30 days, and the
+clinic and its files are then deleted automatically, or sooner on request.]]*
 
 ## 13. Warranties and disclaimers
 

@@ -27,11 +27,20 @@ class ObjectStore(Protocol):
     def put(self, path: str, data: bytes) -> None: ...
 
 
+class ObjectArchive(Protocol):
+    """Reading and deleting originals: clinic export and clinic deletion (ADR-046)."""
+
+    def get(self, path: str) -> bytes: ...
+
+    def delete(self, paths: list[str]) -> int: ...
+
+
 class SupabaseObjectStore:
     def __init__(self, settings: Settings) -> None:
         if not settings.supabase_url or settings.supabase_secret_key is None:
             raise ValueError("Supabase URL and secret key are required for storage")
-        self._base = f"{settings.supabase_url}/storage/v1/object/{BUCKET}"
+        self._base_root = f"{settings.supabase_url}/storage/v1/object"
+        self._base = f"{self._base_root}/{BUCKET}"
         key = settings.supabase_secret_key.get_secret_value()
         self._headers = {"apikey": key, "Authorization": f"Bearer {key}"}
 
@@ -50,3 +59,42 @@ class SupabaseObjectStore:
             raise StorageError("storage request failed") from exc
         if response.status_code not in (200, 201):
             raise StorageError(f"storage rejected upload ({response.status_code})")
+
+    def get(self, path: str) -> bytes:
+        """Download one original (clinic export, ADR-046). Paths come from the database only."""
+        if not _PATH.match(path):
+            raise StorageError("invalid object path")
+        try:
+            response = httpx.get(
+                f"{self._base_root}/authenticated/{BUCKET}/{path}",
+                headers=self._headers,
+                timeout=60,
+            )
+        except httpx.HTTPError as exc:
+            raise StorageError("storage request failed") from exc
+        if response.status_code != 200:
+            raise StorageError(f"storage download failed ({response.status_code})")
+        return response.content
+
+    def delete(self, paths: list[str]) -> int:
+        """Delete originals in batches (clinic deletion, ADR-046); returns how many were removed.
+
+        Supabase blocks direct deletes from storage.objects, so the Storage API is the only way:
+        it removes both the stored bytes and the database record.
+        """
+        if any(not _PATH.match(p) for p in paths):
+            raise StorageError("invalid object path")
+        removed = 0
+        for start in range(0, len(paths), 100):
+            batch = paths[start : start + 100]
+            try:
+                response = httpx.request(
+                    "DELETE", f"{self._base_root}/{BUCKET}", headers=self._headers,
+                    json={"prefixes": batch}, timeout=60,
+                )
+            except httpx.HTTPError as exc:
+                raise StorageError("storage request failed") from exc
+            if response.status_code != 200:
+                raise StorageError(f"storage delete failed ({response.status_code})")
+            removed += len(response.json() or [])
+        return removed

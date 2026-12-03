@@ -173,6 +173,9 @@ export async function removeFixtures(fixtures: E2EFixtures): Promise<void> {
     // A clinic created through the platform console during this run, and its invited owner.
     await db.query("delete from public.tenants where display_name = $1", [`E2E Created Clinic ${fixtures.runId}`]);
     await db.query("delete from auth.users where email = $1", [`e2e.created-owner.${fixtures.runId}@example.com`]);
+    // The clinic closed in clinic-closure.spec.ts (it holds no files) and its owner.
+    await db.query("delete from public.tenants where display_name = $1", [`E2E Closing Clinic ${fixtures.runId}`]);
+    await db.query("delete from auth.users where email = $1", [`e2e.closing-owner.${fixtures.runId}@example.com`]);
     // Demo requests submitted from the public website during this run (synthetic addresses).
     await db.query("delete from public.demo_requests where email like $1", [`%.${fixtures.runId}@example.com`]);
   } finally {

@@ -1,7 +1,7 @@
 import { ActionButton, ActionForm } from "@/components/ActionForm";
 import { Badge, Field, formatDate } from "@/components/ui";
 import { ApiRequestError, apiGet } from "@/lib/api";
-import { changeSubscription, createClinic, setClinicStatus } from "@/lib/actions";
+import { changeSubscription, closeClinic, createClinic, deleteClinicNow, setClinicStatus } from "@/lib/actions";
 import type { Catalogue, PlatformOverview, Subscription } from "@/lib/types";
 
 const STATUSES = [
@@ -114,6 +114,40 @@ export default async function PlatformClinicsPage() {
                             confirmText={`Suspend ${s.display_name}? Its staff lose access and its website chat stops until you reactivate it.`} />
             )}
           </div>
+          <details className="panel-section">
+            <summary>Data export and closing</summary>
+            <p>
+              <a href={`/platform/clinics/${s.tenant_id}/export`} download>Download data export (ZIP)</a>
+              {" "}— everything this clinic holds, including patient conversations and uploaded
+              documents. Store it securely and delete it when no longer needed.
+            </p>
+            {s.tenant_status === "closed" ? (
+              <>
+                <p>
+                  <strong>Closed.</strong> Its data and files will be deleted on{" "}
+                  {s.delete_after ? formatDate(s.delete_after) : "the scheduled date"}.
+                </p>
+                <ActionForm action={deleteClinicNow.bind(null, s.tenant_id)} submitLabel="Delete now"
+                  tone="danger" confirmText={`Delete ${s.display_name} and all its files within the hour? This cannot be undone.`}>
+                  <Field label={`Type the clinic's name to confirm: ${s.display_name}`}>
+                    <input name="confirm_name" required maxLength={120} autoComplete="off" />
+                  </Field>
+                </ActionForm>
+              </>
+            ) : (
+              <ActionForm action={closeClinic.bind(null, s.tenant_id)} submitLabel="Close clinic for good"
+                tone="danger" confirmText={`Close ${s.display_name}? Staff lose access and the chat stops at once. This cannot be undone.`}>
+                <p className="hint">
+                  Closing stops staff access and the website chat immediately and cannot be undone.
+                  The data is kept for 30 days so you can still export it, then deleted with all
+                  uploaded files.
+                </p>
+                <Field label={`Type the clinic's name to confirm: ${s.display_name}`}>
+                  <input name="confirm_name" required maxLength={120} autoComplete="off" />
+                </Field>
+              </ActionForm>
+            )}
+          </details>
           <ActionForm action={changeSubscription.bind(null, s.tenant_id)} submitLabel="Save subscription">
             <div className="form-grid">
               <Field label="Plan">

@@ -284,3 +284,21 @@ Record context, alternatives, decision and consequences for every major architec
   - The usage ledger keeps token counts and costs with a conversation id that no longer resolves; it holds no personal data.
   - The periods are provisional: the lawyer may change them, and the privacy notice must state them (R5). A change is a new migration that replaces the function.
   - pgTAP `18_data_retention` (20 checks) and `tests/integration/test_retention.py` cover what is deleted, what is kept, batching, the role limits and the audit-log exception.
+
+### ADR-046 — Closing a clinic, exporting its data and deleting it with its stored files
+- **Status:** Accepted 2026-12-03 (founder: "build the clinic file deletion and data export").
+- **Context:** the draft terms and DPA promise that, when a clinic leaves, it can receive an export of its data and that the data is then deleted. The `closed` tenant status existed but nothing could set it, there was no export, and deleting a tenant row cascaded every table but left the clinic's uploaded originals in Supabase Storage (Supabase also blocks direct deletes from `storage.objects`, so only the Storage API can remove them).
+- **Alternatives:**
+  - Deleting at once when a clinic is closed: no time to take an export or to undo a mistaken close.
+  - Self-service export for clinic owners: useful later; for the pilot an export on request by ZubeVision (an MFA platform admin) matches the terms and exposes less.
+  - A storage lifecycle rule: Supabase Storage has none per prefix; the worker already runs hourly clean-up.
+  - Exporting files as signed URLs: links can leak and expire; a single ZIP is simpler to hand over.
+- **Decision:**
+  - **Close** (`POST /platform/tenants/{id}/close`, MFA platform admin, the clinic's exact name as confirmation): status `closed` is final (a trigger refuses reopening); staff access and the widget stop at once; `closed_at` is set and `delete_after` = 30 days later. **Delete now** (`/delete-now`, same confirmation, closed clinics only) brings `delete_after` forward; it can never be pushed back or removed. Both audited.
+  - **Export** (`GET /platform/tenants/{id}/export`, MFA platform admin, also for closed clinics): `app_private.platform_export_tenant()` returns the clinic's records as JSON (profile, branches, services, FAQs, documents with extracted text, domains, widget, team with emails, conversations with messages, call-backs, calendar connections, appointment types, appointments, subscription), never the calendar credentials, webhook secrets or domain tokens. The API adds every original file (size checked) and a `files-index.json` with SHA-256 fingerprints, builds a ZIP (spooled, at most 32 MB in memory), streams it with `Cache-Control: no-store` and audits `tenant.exported` with counts. The dashboard streams it through a route handler.
+  - **Deletion** (worker, hourly): for each clinic past `delete_after`, list its files (`job_closed_tenant_files`, only due clinics are visible), delete them through the Storage API in batches, then `job_delete_closed_tenant()` deletes the tenant row (every clinic table cascades) and writes `tenant.deleted` with the system actor. The function refuses while any file of the clinic remains, so a failure part-way is retried next hour and never orphans a file.
+- **Consequences:**
+  - Audit events about the clinic remain (no foreign key) and follow their own 24-month retention; encrypted backups keep a copy for at most 31 days.
+  - Staff sign-in accounts are not deleted with the clinic (a person may belong to several clinics); removing accounts with no remaining membership is a later task.
+  - The clinic's calendar webhook stays registered at Cal.com until the clinic removes it; deliveries for a deleted connection are refused.
+  - Tests: pgTAP `19_clinic_closure` (28), integration `test_clinic_closure_api.py` (3; mutation-checked: a file list that ignores the clinic deletes another clinic's file and the test fails), Playwright `clinic-closure.spec.ts`.

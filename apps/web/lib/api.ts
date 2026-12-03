@@ -137,6 +137,25 @@ export async function publicPost(path: string, json: unknown, clientIp?: string)
   }
 }
 
+/**
+ * Fetch a file from the API as the signed-in user and return the raw response, so a route handler
+ * can stream it to the browser (the platform data export, ADR-046). Errors are the caller's job.
+ */
+export async function apiDownload(path: string): Promise<Response> {
+  const supabase = await createClient();
+  const { data } = await supabase.auth.getSession();
+  const token = data.session?.access_token;
+  if (!token) throw new ApiRequestError(401, "unauthenticated", "Please sign in again.");
+  try {
+    return await fetch(`${API_BASE_URL}${path}`, {
+      headers: { Authorization: `Bearer ${token}` },
+      cache: "no-store",
+    });
+  } catch {
+    throw new ApiRequestError(503, "api_unreachable", "The Engage service is unavailable.");
+  }
+}
+
 export function apiGet<T>(path: string): Promise<T> {
   return apiFetch<T>(path);
 }

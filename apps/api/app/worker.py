@@ -33,6 +33,7 @@ from app.services.email import Email, EmailError, EmailSender, build_sender
 from app.services.scheduling.base import CredentialRejected, ProviderFactory, SchedulingError
 from app.services.scheduling.calcom import DefaultProviderFactory
 from app.services.secrets_box import Sealed, SecretsBox, SecretsBoxError
+from app.services.storage import ObjectArchive, SupabaseObjectStore
 
 log = logging.getLogger("engage.worker")
 BATCH = 10
@@ -390,6 +391,54 @@ def purge_expired_data(db: Database) -> dict[str, int]:
     return counts
 
 
+def delete_closed_tenants(db: Database, archive: ObjectArchive | None) -> int:
+    """Delete clinics that were closed and are past their deletion date (ADR-046). Never fatal.
+
+    Stored files go first, through the Storage API; the database refuses to delete a clinic that
+    still has files, so a failure part-way leaves nothing orphaned and is retried next hour.
+    """
+    if archive is None:
+        return 0
+    deleted = 0
+    try:
+        with db.jobs_transaction() as conn:
+            due = [
+                row["tenant_id"]
+                for row in conn.execute(
+                    "select tenant_id from app_private.job_tenants_due_for_deletion()"
+                ).fetchall()
+            ]
+        for tenant_id in due:
+            files = 0
+            while True:
+                with db.jobs_transaction() as conn:
+                    names = [
+                        row["name"]
+                        for row in conn.execute(
+                            "select name from app_private.job_closed_tenant_files(%s)",
+                            (tenant_id,),
+                        ).fetchall()
+                    ]
+                if not names:
+                    break
+                removed = archive.delete(names)
+                files += removed
+                if removed == 0:  # the store refused or kept them: stop, retry next run
+                    break
+            with db.jobs_transaction() as conn:
+                ok = conn.execute(
+                    "select app_private.job_delete_closed_tenant(%s) as ok", (tenant_id,)
+                ).fetchone()["ok"]
+            if ok:
+                deleted += 1
+                log.info("tenant_deleted tenant=%s files=%d", tenant_id, files)
+            else:
+                log.warning("tenant_deletion_incomplete tenant=%s files=%d", tenant_id, files)
+    except Exception:
+        log.exception("tenant_deletion_failed")
+    return deleted
+
+
 def record_heartbeat(db: Database) -> bool:
     """Database heartbeat for /health/worker (Phase 6H). Never fatal."""
     try:
@@ -473,6 +522,11 @@ def main(argv: list[str] | None = None) -> int:
         else None
     )
     providers = DefaultProviderFactory(settings.calcom_api_url)
+    archive = (
+        SupabaseObjectStore(settings)
+        if settings.supabase_url and settings.supabase_secret_key is not None
+        else None
+    )
     log.info("worker_started delivery=%s", settings.email_delivery)
     last_purge = 0.0
     last_schedule = 0.0
@@ -489,6 +543,7 @@ def main(argv: list[str] | None = None) -> int:
             if time.monotonic() - last_purge > PURGE_EVERY_SECONDS:
                 purge(db)
                 purge_expired_data(db)
+                delete_closed_tenants(db, archive)
                 last_purge = time.monotonic()
             if (
                 settings.worker_run_schedules

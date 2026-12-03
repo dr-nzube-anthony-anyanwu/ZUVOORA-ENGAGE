@@ -300,6 +300,8 @@ export type Subscription = {
   tenant_id: string;
   display_name: string;
   tenant_status: string;
+  /** Set once a clinic is closed: when it and its files will be deleted (ADR-046). */
+  delete_after: string | null;
   plan_key: string;
   status: SubscriptionStatus;
   current_period_end: string | null;

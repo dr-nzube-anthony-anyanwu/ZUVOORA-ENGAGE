@@ -87,8 +87,8 @@ people affected. [[Lawyer: confirm NDPA s.40 timelines.]]
 8.2 When the Terms end, ZubeVision will, at the Clinic's choice made within [[30]] days, return
 Clinic Personal Data in a common format and then delete it from the live system within [[30]]
 days; copies in encrypted backups expire within 31 days. This does not apply to data the law
-requires ZubeVision to keep. *[[Engineering: export is manual today; automatic deletion of a
-clinic's stored files when the clinic is deleted is still to be built before real clinics.]]*
+requires ZubeVision to keep. The export contains the Clinic's records in JSON and every uploaded
+file, with fingerprints; secrets such as calendar credentials are never exported.
 
 ## 9. Records and audits
 

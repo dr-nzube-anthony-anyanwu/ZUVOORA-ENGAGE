@@ -79,6 +79,9 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 
 ### For ZubeVision (platform console, MFA required)
 - Create and suspend clinics, assign plans and per-clinic overrides, edit the plan catalogue.
+- Download a clinic's complete data export (records and uploaded files, as a ZIP) and close a
+  clinic for good: access and chat stop at once, and the clinic and its files are deleted
+  automatically after 30 days, or sooner on request.
 - Platform overview: per-clinic usage, AI cost and estimated monthly revenue.
 - Demo requests from the public website (kept for 12 months).
 
@@ -508,8 +511,7 @@ Still open before real clinics:
 - Incident runbook contacts, a support procedure (contact address, response times), and the
   founder's second sign-off of the
   [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) (items 47–51).
-- Stored-file clean-up when a clinic is deleted; a nonce-based Content Security Policy;
-  an independent security assessment.
+- A nonce-based Content Security Policy; an independent security assessment.
 - Pilot onboarding of three clinics, one at a time (6J).
 
 Not built yet (shown in plans as "not yet available"): WhatsApp, voice AI, ZUVOORA ecosystem
@@ -531,7 +533,7 @@ integration, online payments.
 | Rollback, backups and recovery | [`docs/operations/ROLLBACK_AND_RECOVERY.md`](docs/operations/ROLLBACK_AND_RECOVERY.md) |
 | Production security checklist (go / no-go) | [`docs/security/PRODUCTION_SECURITY_CHECKLIST.md`](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) |
 | **Legal drafts for review** (privacy notice, patient notice template, terms, DPA) | [`docs/legal/`](docs/legal/README.md) |
-| Architecture decisions (ADR-001 – ADR-045) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
+| Architecture decisions (ADR-001 – ADR-046) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
 | Product requirements | [`docs/product/PRD.md`](docs/product/PRD.md), [`docs/product/PRD_FULL.md`](docs/product/PRD_FULL.md) |
 | Architecture and security design | [`docs/architecture/`](docs/architecture/) |
 | Tenancy, authorisation and RLS | [`docs/security/TENANCY_AND_RLS.md`](docs/security/TENANCY_AND_RLS.md) |

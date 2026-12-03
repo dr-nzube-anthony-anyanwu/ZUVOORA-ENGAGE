@@ -685,6 +685,40 @@ export async function createClinic(_prev: ActionState, form: FormData): Promise<
 
 const CLINIC_STATUS_ACTIONS = ["reactivate", "suspend"] as const;
 
+/** Close a clinic for good (ADR-046). The API requires the clinic's exact name as confirmation. */
+export async function closeClinic(
+  tenantId: string, _prev: ActionState, form: FormData,
+): Promise<ActionState> {
+  try {
+    ids(tenantId);
+    await apiFetch(`/api/v1/platform/tenants/${tenantId}/close`, {
+      method: "POST", json: { confirm_name: text(form, "confirm_name") ?? "" },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  revalidatePath("/platform");
+  return {
+    ok: "Clinic closed. Staff access and the website chat have stopped. Its data and files will be deleted in 30 days.",
+  };
+}
+
+/** Delete a closed clinic now instead of after 30 days; the worker does it within the hour. */
+export async function deleteClinicNow(
+  tenantId: string, _prev: ActionState, form: FormData,
+): Promise<ActionState> {
+  try {
+    ids(tenantId);
+    await apiFetch(`/api/v1/platform/tenants/${tenantId}/delete-now`, {
+      method: "POST", json: { confirm_name: text(form, "confirm_name") ?? "" },
+    });
+  } catch (error) {
+    return failure(error);
+  }
+  revalidatePath("/platform");
+  return { ok: "Deletion brought forward: the clinic and its files will be deleted within the hour." };
+}
+
 /** Make a clinic live ("reactivate" also activates a new, pending clinic) or suspend it. */
 export async function setClinicStatus(
   tenantId: string, action: string, _prev: ActionState, _form: FormData,

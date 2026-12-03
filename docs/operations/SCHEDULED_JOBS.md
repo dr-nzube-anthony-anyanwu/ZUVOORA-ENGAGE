@@ -81,6 +81,7 @@ tasks. Each is idempotent, so several workers running them is harmless.
 | `app_private.purge_finished_jobs()` | Jobs that are done, skipped or dead, 30 days after they finished |
 | `app_private.purge_demo_requests()` | Demo requests from the public website, 12 months after they were made |
 | `app_private.purge_expired_data()` | Personal data past its retention period (below) |
+| `delete_closed_tenants` (worker) | Clinics closed by a platform admin, once past their deletion date (30 days after closing, or sooner with "Delete now"): their stored files through the Storage API first, then the clinic and all its data; audited as `tenant.deleted` (ADR-046) |
 
 Retention periods (decision D12, **provisional until the legal review**):
 

@@ -92,6 +92,7 @@ class SubscriptionOut(BaseModel):
     tenant_id: uuid.UUID
     display_name: str
     tenant_status: str
+    delete_after: datetime | None = None
     plan_key: str
     status: Status
     current_period_end: datetime | None
@@ -239,8 +240,8 @@ def update_plan(
 
 
 _SUBSCRIPTIONS = """select s.tenant_id, t.display_name, t.status::text as tenant_status,
-    s.plan_key, s.status, s.current_period_end, s.monthly_price_override_ngn, s.notes
-    from public.tenant_subscriptions s join public.tenants t on t.id = s.tenant_id"""
+    t.delete_after, s.plan_key, s.status, s.current_period_end, s.monthly_price_override_ngn,
+    s.notes from public.tenant_subscriptions s join public.tenants t on t.id = s.tenant_id"""
 
 
 @platform_router.get("/subscriptions", response_model=list[SubscriptionOut])
