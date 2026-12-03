@@ -130,6 +130,6 @@ projects (ADR-044).
    provider logs. Do not wipe anything.
 3. **Assess.** Which clinics and which data were involved, and when.
 4. **Inform the founder and the legal or privacy lead.** Follow the notification duties in the
-   reviewed incident runbook (Nigeria Data Protection Act 2023 and the NDPC rules, and the
-   clinics' DPAs).
+   incident runbook, [INCIDENT_RESPONSE.md](INCIDENT_RESPONSE.md) §6 (Nigeria Data Protection Act
+   2023 and the NDPC rules, and the clinics' DPAs).
 5. Fix, independently retest, and write a post-incident report.

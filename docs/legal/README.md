@@ -19,7 +19,8 @@ Placeholders are written as `[[LIKE THIS]]` and must be filled in before review 
 
 ## Facts the drafts rely on (all verified in the system on 2026-12-03)
 
-- **Market:** eye clinics in Nigeria, starting in Lagos. Law assumed: Nigeria Data Protection Act
+- **Market:** eye clinics in Nigeria, starting with a pilot in **Abuja (FCT)**, where the founder is
+  based. Law assumed: Nigeria Data Protection Act
   2023 (NDPA) and Nigeria Data Protection Commission (NDPC) guidance.
 - **Where data is held:** database, sign-in and file storage at Supabase in the EU (Ireland,
   `eu-west-1`); application servers at Contabo in the EU; encrypted backups at Backblaze in the US.
@@ -65,6 +66,10 @@ Placeholders are written as `[[LIKE THIS]]` and must be filled in before review 
 9. **Children.** Patients may be minors (or parents writing about children). Is any extra wording
    or control needed?
 10. **Company details.** Registered name, RC number, registered address, privacy contact.
+11. **Jurisdiction.** The founder is in Abuja and the pilot clinics are expected to be there: are
+    the courts of the Federal Capital Territory (or arbitration seated in Abuja) the right choice?
+12. **Incident runbook.** Review the notification steps in
+    `docs/operations/INCIDENT_RESPONSE.md` §6.
 
 ## After the lawyer approves: changes to make in the product
 

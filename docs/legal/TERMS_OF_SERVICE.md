@@ -86,8 +86,10 @@ and emails about existing bookings continue. Owners are alerted at 80% and 100%.
 We monitor it continuously and take nightly encrypted backups. Planned maintenance is announced in
 advance where possible.
 
-7.2 Support: [[SUPPORT EMAIL]], [[hours, e.g. Monday–Friday 09:00–17:00 WAT]], first response
-within [[1 business day]]; security incidents and outages are handled as a priority.
+7.2 Support: [[SUPPORT EMAIL]], Monday–Friday 09:00–17:00 West Africa Time, excluding public
+holidays. First response: urgent problems (service down, bookings failing, suspected data
+exposure) within 1 hour, any day; high-priority problems within 4 working hours; other requests
+within 1 business day. Details in ZubeVision's support procedure. [[Founder to confirm.]]
 *[[During the pilot, no service-level credits apply — lawyer to confirm.]]*
 
 ## 8. Data protection
@@ -164,8 +166,8 @@ agreement before the change takes effect.
 
 ## 16. General
 
-Governing law: the laws of the **Federal Republic of Nigeria**; courts of [[Lagos State]]
-[[or arbitration]]. Notices by email to the addresses in the order form. Neither party may assign
+Governing law: the laws of the **Federal Republic of Nigeria**; courts of the [[Federal Capital Territory, Abuja]]
+[[or arbitration seated in Abuja]]. Notices by email to the addresses in the order form. Neither party may assign
 the agreement without consent, except to a successor of its business. Events beyond reasonable
 control excuse delay. If a clause is unenforceable, the rest remains in force. This is the entire
 agreement on its subject.
