@@ -52,7 +52,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 34 | Synthetic data only | OK | Staging holds only made-up clinics and the founder's own test addresses. |
 | 35 | Backups substitute (D2) | OK | Nightly encrypted backups of database and files: staging (restore drill passed, 9.16) and production (first backup 2026-12-02, timer enabled). |
 | 36 | Off-site backup, write-only | OK | Both environments upload with the write-only, bucket-restricted B2 key; Object Lock 30 days governance; lifecycle deletes after 31 days. |
-| 37 | Restore drill, RTO/RPO | 6I | Staging drill passed with timings (9.16). Production drill from the first production backup still to do (9.27). |
+| 37 | Restore drill, RTO/RPO | OK | Staging drill passed with timings (9.16). Production drill passed 2026-12-03: nightly backup restored and verified in 74 s (71 tables, row counts identical, RLS and policies present). RPO ≤ 24 h; RTO far inside the 4-hour target. |
 | 38 | Uptime monitors | OK | Staging API and worker monitors; DOWN/UP emails received in drills. Production API, worker and dashboard monitors added and green (founder, 2026-12-02). |
 | 39 | Alerts (R12) | ACCEPTED | Tested: stale worker, DB down, dead jobs, missing backup (tests), AI budget (tests), disk (tests). **No memory or per-container alert** beyond api/worker health; 6 cores/11 GB with limits per container. Accept, or add later. **Risk accepted: Dr. Nzube Anthony Anyanwu, 2026-12-01.** |
 | 40 | CI green on release | OK | CI green on the v0.6.10 release commit `80bb41a`; images workflow success. Semgrep, gitleaks, Trivy fs + image, pip-audit, npm audit in CI. |

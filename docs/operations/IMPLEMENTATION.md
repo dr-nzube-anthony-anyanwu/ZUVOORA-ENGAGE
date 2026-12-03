@@ -26,7 +26,7 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | Release | `v0.6.11` | `v0.6.11` |
 | Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 22 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 22 migrations |
 | Data | Synthetic only | Synthetic only (no clinic yet) |
-| Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; first backup OK; drill pending |
+| Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; restore drill passed (2026-12-03) |
 | Monitoring | UptimeRobot: API, worker | UptimeRobot: API, worker, dashboard |
 
 **Latest full verification** (2026-12-02/03, commits `80bb41a`–`cef330b`):
@@ -685,6 +685,8 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
   - **Staging deployed `v0.6.11`** (founder, 2026-12-03: "Deployed staging"). Claude from outside: `/health/ready` 200, `/health/live` 200, `/health/worker` 200 (GET and HEAD), `/docs` 404, widget loader 200, dashboard behind Cloudflare Access (302).
   - **Written go-ahead (founder, 2026-12-03): "I approve production release v0.6.11".**
   - **Production deployed `v0.6.11`** (founder, 2026-12-03): `preflight.sh production` OK; a backup taken immediately before (`engage-backup@production.service` finished successfully); `deploy.sh production` with the same API digest as staging (`92aad414…`) and `web-production@sha256:0d26d6b5…`. Claude from outside: `/health/ready`, `/health/live`, `/health/worker` 200 (GET and HEAD), `/docs` and `/openapi.json` 404, widget loader 200, dashboard `/` and `/login` 200, foreign CORS preflight 400.
+  - **Nightly production backup ran by itself** (timer): `production/2026/12/20261203T013550Z`, `backup OK: database 614238 bytes, 0 stored files (10440 bytes), disk 5%`.
+  - **9.27/5 Production restore drill PASSED (2026-12-03, founder's laptop, Claude ran it):** the founder downloaded the 3 objects of `production/2026/12/20261203T013550Z` from the B2 web UI; sizes matched the server log to the byte (database 614,238, files 10,440; manifest 2,686). Key on the founder's flash drive (`E:`), read only by `age`, never displayed or copied. `restore-check.sh` → **RESTORE CHECK PASSED in 74 s**: fingerprints match; restored in 10 s; 71 tables / 293 rows identical to the manifest; last migration `20261204000001`; RLS on every public table; 96 policies; 1 sign-in account (the platform admin); 0 stored files, every SHA-256 checked. Scratch container removed; downloaded files deleted (item 37).
   - **Documentation refresh (2026-12-03):** README (status, deployment and operations, configuration, test results, security model, roadmap), this tracker's status, environments and Phase 6 exit checklist, the phased plan (status per phase and per 6A–6J stage), `SCHEDULED_JOBS.md` (clean-up and retention), the security baseline (controls 13–16), the checklist evidence for production, the deployment plan status, `.env.example` (operations, pool, `CALENDLY_ENABLED`) and `CLAUDE.md` (current phase).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
@@ -709,7 +711,7 @@ Monitoring, backups and recovery
 - [x] Uptime checks with alerts. — UptimeRobot: staging API and worker; production API, worker and dashboard (item 38).
 - [x] Structured logs without patient content; alerting on dead jobs, backups, disk, email allowance, worker staleness and AI budget. — Log review 2026-12-02: 0 matches; `httpx` request URLs silenced (items 31, 39; no memory alert, risk accepted).
 - [x] Scheduled, encrypted, off-site database and file backups, and a restore drill with timings on staging (9.16). — Production backups nightly since 2026-12-02 (items 35–37).
-- [ ] Production restore drill.
+- [x] Production restore drill. — Passed 2026-12-03 in 74 s (item 37).
 
 Security and data protection
 - [x] Malware scanning of uploaded files, failing closed. — ClamAV; live "scanner stopped → upload refused" check 2026-12-02 (item 32).
