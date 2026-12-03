@@ -134,8 +134,8 @@ select is((select count(*)::int from public.messages where tenant_id = '10000000
         + (select count(*)::int from public.tenant_memberships where tenant_id = '10000000-0000-4000-8000-00000000000a')
         + (select count(*)::int from public.scheduling_connections where tenant_id = '10000000-0000-4000-8000-00000000000a'),
   0, 'All of the clinic''s data went with it');
-select is((select count(*)::int from public.audit_events where action = 'tenant.deleted'
-             and tenant_id = '10000000-0000-4000-8000-00000000000a'), 1, 'The deletion is audited');
+select is((select metadata ->> 'clinic' from public.audit_events where action = 'tenant.deleted'
+             and tenant_id = '10000000-0000-4000-8000-00000000000a'), 'Clinic A', 'The deletion is audited with the clinic''s name');
 select ok((select status = 'active' from public.tenants where id = '10000000-0000-4000-8000-00000000000b')
           and exists (select 1 from storage.objects where name = '10000000-0000-4000-8000-00000000000b/d2/v2'),
   'Another clinic and its files are untouched');

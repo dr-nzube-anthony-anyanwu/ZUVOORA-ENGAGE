@@ -180,7 +180,7 @@ begin
                                    request_id, metadata)
   values ('00000000-0000-0000-0000-000000000000', p_tenant, 'tenant.deleted', 'tenant',
           p_tenant::text, 'job:delete_closed_tenant',
-          jsonb_build_object('closed_at', v_closed));
+          jsonb_build_object('clinic', v_name, 'closed_at', v_closed));
   return true;
 end;
 $$;
