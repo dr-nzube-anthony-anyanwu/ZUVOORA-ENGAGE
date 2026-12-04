@@ -132,30 +132,77 @@ def _address_answer(facts: ClinicFacts) -> str | None:
     return "We're located at — " + "; ".join(lines) + "." if lines else None
 
 
+# Words patients use for a service, grouped by meaning. A question matches a service through a
+# shared group, so "How much is an eye test?" finds "Comprehensive eye examination" and
+# "Children's eye test" without the exact name. Specific topics weigh more than the generic exam.
+_CONCEPTS = {
+    "exam": ({"exam", "exams", "examination", "examinations", "test", "tests", "testing", "check",
+              "checkup", "checkups", "sight", "vision", "eyetest"}, 1),
+    "child": ({"child", "children", "childrens", "kid", "kids", "son", "daughter", "baby",
+               "babies", "toddler", "paediatric", "pediatric"}, 3),
+    "lens": ({"contact", "contacts", "lens", "lenses"}, 3),
+    "glasses": ({"glasses", "spectacles", "specs", "frame", "frames", "eyeglasses", "optical"}, 3),
+    "glaucoma": ({"glaucoma", "pressure"}, 3),
+    "diabetic": ({"diabetic", "diabetes", "retina", "retinal"}, 3),
+    "screening": ({"screening", "screen", "screenings"}, 2),
+}
+_WORD_RE = re.compile(r"[a-z]+")
+
+
+def _concepts(text: str) -> set[str]:
+    words = set(_WORD_RE.findall(text.lower().replace("check-up", "checkup")))
+    return {name for name, (members, _) in _CONCEPTS.items() if words & members}
+
+
+def _matching_services(services: list[dict], question: str) -> list[dict]:
+    """Services sharing the strongest meaning with the question, or [] when none is specific."""
+    wanted = _concepts(question)
+    if not wanted:
+        return []
+    scored = []
+    for service in services:
+        shared = wanted & _concepts(f"{service['name']} {service.get('category') or ''}")
+        if shared:
+            scored.append((sum(_CONCEPTS[c][1] for c in shared), service))
+    if not scored:
+        return []
+    best = max(score for score, _ in scored)
+    return [service for score, service in scored if score == best][:4]
+
+
+def _describe(service: dict, wants_price: bool) -> str:
+    if wants_price:
+        if service.get("price_note"):
+            line = f"{service['name']}: {service['price_note']}"
+            if service.get("duration_minutes"):
+                line += f" (about {service['duration_minutes']} minutes)"
+            return line
+        return f"{service['name']}: the clinic has not published a price for this"
+    bits = [service["name"]]
+    if service.get("description"):
+        bits.append(service["description"])
+    if service.get("duration_minutes"):
+        bits.append(f"about {service['duration_minutes']} minutes")
+    if service.get("price_note"):
+        bits.append(f"price: {service['price_note']}")
+    return " — ".join(bits)
+
+
 def _services_answer(facts: ClinicFacts, question: str) -> str | None:
     if not facts.services:
         return None
     q = question.lower()
+    wants_price = bool(
+        re.search(r"\b(price|prices|pricing|cost|costs|how much|fees?|charges?)\b", q)
+    )
     named = [
         s
         for s in facts.services
         if all(word in q for word in re.findall(r"[a-z]{4,}", s["name"].lower())[:2])
     ]
-    if named:
-        lines = []
-        for s in named[:3]:
-            bits = [s["name"]]
-            if s.get("description"):
-                bits.append(s["description"])
-            if s.get("duration_minutes"):
-                bits.append(f"about {s['duration_minutes']} minutes")
-            if s.get("price_note"):
-                bits.append(f"price: {s['price_note']}")
-            elif re.search(r"\b(price|cost|how much|fee)", q):
-                bits.append("the clinic has not published a price for this")
-            lines.append(" — ".join(bits))
-        return " ".join(f"{line}." for line in lines)
-    wants_price = bool(re.search(r"\b(price|prices|cost|how much|fees?|charges?)\b", q))
+    chosen = named[:3] or _matching_services(facts.services, question)
+    if chosen:
+        return " ".join(f"{_describe(s, wants_price)}." for s in chosen)
     items = []
     for s in facts.services[:15]:
         items.append(

@@ -272,3 +272,60 @@ def test_booking_request_with_another_question_still_gets_that_answer():
     assert asks_something_else("When do you open? I want to book.")
     assert asks_something_else("How much is it to book an eye test?")
     assert not asks_something_else("I want to book an appointment for tomorrow")
+
+
+# ----- price questions name only the matching services (2026-12-04) -------------------------------
+DEMO_SERVICES = f.ClinicFacts(
+    clinic="ZUVOORA Demo Eye Clinic",
+    services=[
+        {"name": "Comprehensive eye examination", "category": "Eye examinations",
+         "duration_minutes": 30, "price_note": "₦15,000"},
+        {"name": "Children's eye test", "category": "Eye examinations",
+         "duration_minutes": 30, "price_note": "₦10,000"},
+        {"name": "Contact lens fitting", "category": "Contact lenses",
+         "duration_minutes": 45, "price_note": "₦20,000, including trial lenses"},
+        {"name": "Glaucoma screening", "category": "Screening",
+         "duration_minutes": 30, "price_note": "₦18,000"},
+        {"name": "Diabetic eye screening", "category": "Screening",
+         "duration_minutes": 30, "price_note": None},
+        {"name": "Glasses and frames", "category": "Optical shop",
+         "price_note": "Frames from ₦25,000; lenses priced separately"},
+    ],
+)
+
+
+@pytest.mark.parametrize(
+    ("question", "expected", "not_expected"),
+    [
+        ("How much is an eye test?",
+         ["Comprehensive eye examination: ₦15,000", "Children's eye test: ₦10,000"],
+         ["Glaucoma", "Contact lens", "Glasses"]),
+        ("How much is an eye test for my daughter?", ["Children's eye test: ₦10,000"],
+         ["Comprehensive"]),
+        ("How much is a check-up for my son?", ["Children's eye test: ₦10,000"], ["Comprehensive"]),
+        ("What does a contact lens fitting cost?", ["Contact lens fitting: ₦20,000"], ["Glasses"]),
+        ("How much are spectacles?", ["Glasses and frames: Frames from ₦25,000"], ["Contact"]),
+        ("How much do you charge for glaucoma tests?", ["Glaucoma screening: ₦18,000"],
+         ["Comprehensive", "Children"]),
+    ],
+)
+def test_price_questions_name_only_the_matching_services(question, expected, not_expected):
+    answer, found = f.answer_from_facts(DEMO_SERVICES, question, MONDAY_NOON_UTC)
+    assert "services" in found
+    for text in expected:
+        assert text in answer
+    for text in not_expected:
+        assert text not in answer
+
+
+def test_a_matched_service_without_a_price_says_so():
+    answer, _ = f.answer_from_facts(
+        DEMO_SERVICES, "How much is diabetic screening?", MONDAY_NOON_UTC
+    )
+    assert answer == "Diabetic eye screening: the clinic has not published a price for this."
+
+
+def test_general_price_questions_still_list_every_service():
+    answer, _ = f.answer_from_facts(DEMO_SERVICES, "What are your prices?", MONDAY_NOON_UTC)
+    assert answer.startswith("ZUVOORA Demo Eye Clinic offers:")
+    assert "Children's eye test (₦10,000)" in answer and "Glaucoma screening (₦18,000)" in answer
