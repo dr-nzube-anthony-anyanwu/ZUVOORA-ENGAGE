@@ -23,8 +23,8 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 |---|---|---|
 | Dashboard | `https://staging-engage.zuvoora.com` (behind Cloudflare Access) | `https://engage.zuvoora.com` |
 | API and widget | `https://staging-api-engage.zuvoora.com` | `https://api-engage.zuvoora.com` |
-| Release | `v0.6.12` | `v0.6.12` |
-| Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 23 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 23 migrations |
+| Release | `v0.6.14` | `v0.6.14` |
+| Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 24 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 24 migrations |
 | Data | Synthetic only | Synthetic only (no clinic yet) |
 | Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; restore drill passed (2026-12-03) |
 | Monitoring | UptimeRobot: API, worker | UptimeRobot: API, worker, dashboard |
@@ -728,6 +728,7 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
     - `zuvoora-engage-web-production@sha256:440f42c68f6b5a4cdf7355ed579d22c24075183a9de55399afc5f9392b7d0b69`
   - **Staging deployed `v0.6.14`** (founder, 2026-12-04). Claude from outside: health 200 (ready, live, worker), `/docs` 404, dashboard behind Access (302), demo site 200; `/widget/v1/launcher` for the demo clinic → `#0e6e70` / `#ffffff` / "Chat with us" with `Cache-Control: public, max-age=300` and `Access-Control-Allow-Origin: *`; served loader contains the `data-engage-open` handling.
   - Migration `20261206000001_widget_branding` applied to **production** (ref checked; dry run listed only it; 24/24 local = remote; `db lint --linked --level warning` clean), under the v0.6.14 go-ahead.
+  - **Production deployed `v0.6.14`** (founder, 2026-12-04): backup immediately before (`backup OK: database 628598 bytes, 0 stored files (10440 bytes), disk 6%`), the same API digest as staging (`89fabbcf…`) and `web-production@sha256:440f42c6…`. Claude from outside: health 200 (ready, live, worker), `/docs` and `/openapi.json` 404, served loader contains the page-button handling, `/widget/v1/launcher` answers (defaults for an unknown key), dashboard `/` and `/login` 200, `/auth/heartbeat` 204, `/platform` without a session → 307 to `/login` (now protected by the proxy as well).
   - **Documentation refresh (2026-12-03):** README (status, deployment and operations, configuration, test results, security model, roadmap), this tracker's status, environments and Phase 6 exit checklist, the phased plan (status per phase and per 6A–6J stage), `SCHEDULED_JOBS.md` (clean-up and retention), the security baseline (controls 13–16), the checklist evidence for production, the deployment plan status, `.env.example` (operations, pool, `CALENDLY_ENABLED`) and `CLAUDE.md` (current phase).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
