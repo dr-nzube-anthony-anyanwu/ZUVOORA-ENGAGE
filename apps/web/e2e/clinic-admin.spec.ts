@@ -85,12 +85,16 @@ test("owner configures and publishes clinic content", async ({ page }) => {
   await openSection(page, "Branches & hours");
   await page.getByLabel("Branch name").fill("Lekki");
   await page.getByLabel("City", { exact: true }).fill("Lagos");
-  await page.getByRole("button", { name: "Create draft" }).click();
-  await page.waitForURL(/\/branches\/[0-9a-f-]{36}/);
-  await page.getByLabel("Publish opening hours for this branch").check();
+  // Hours are part of creating a branch and are saved as shown (regression: they used to be
+  // missing on creation, and unticked-by-default on editing, so typed hours were dropped).
+  await expect(page.getByLabel("Publish opening hours for this branch")).toBeChecked();
   await page.getByLabel("Saturday closed").uncheck();
   await page.getByLabel("Saturday opens (1)").fill("09:00");
   await page.getByLabel("Saturday closes (1)").fill("13:00");
+  await page.getByRole("button", { name: "Create draft" }).click();
+  await page.waitForURL(/\/branches\/[0-9a-f-]{36}/);
+  await expect(page.getByLabel("Saturday opens (1)")).toHaveValue("09:00");
+  await expect(page.getByLabel("Publish opening hours for this branch")).toBeChecked();
   await page.getByLabel("Special day 1 date").fill("2026-12-25");
   await page.getByLabel("Special day 1 note").fill("Christmas Day");
   await page.getByRole("button", { name: "Save draft" }).click();

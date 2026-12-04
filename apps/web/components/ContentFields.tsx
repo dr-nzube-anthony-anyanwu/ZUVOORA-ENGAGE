@@ -13,13 +13,20 @@ function HoursEditor({ value }: { value: BranchContent["opening_hours"] }) {
   return (
     <fieldset className="hours">
       <legend>Opening hours</legend>
+      {/* Ticked by default, so the times on screen are the times that are saved: a branch without
+          hours used to show suggested times with this box unticked, and saving silently dropped them. */}
       <label className="check">
-        <input type="checkbox" name="hours_enabled" defaultChecked={value !== null} />
+        <input type="checkbox" name="hours_enabled" defaultChecked />
         Publish opening hours for this branch
       </label>
-      <p className="hint">
-        Times are 24-hour, in the branch&apos;s time zone. Use a second range for a lunch break.
-        Leave a day&apos;s times empty only if it is marked closed.
+      <p className="hint hours-on-note">
+        These hours are saved and, once published, used by the chat. Times are 24-hour, in the
+        branch&apos;s time zone. Use a second range for a lunch break. Leave a day&apos;s times
+        empty only if it is marked closed.
+      </p>
+      <p className="notice-inline hours-off-note">
+        Opening hours will <strong>not</strong> be published for this branch: the chat will say it
+        does not know them. Tick the box above to publish the hours below.
       </p>
       <table className="hours-table">
         <thead>
@@ -124,7 +131,7 @@ function BranchFields({ value }: { value?: BranchContent }) {
       <Field label="Notes for patients" hint="Parking, accessibility, directions. Plain text.">
         <textarea name="notes" rows={2} maxLength={1000} defaultValue={value?.notes ?? ""} />
       </Field>
-      {value !== undefined && <HoursEditor value={value.opening_hours} />}
+      <HoursEditor value={value?.opening_hours ?? null} />
     </>
   );
 }

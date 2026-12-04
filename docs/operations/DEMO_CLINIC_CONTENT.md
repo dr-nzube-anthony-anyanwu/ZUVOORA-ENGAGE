@@ -33,6 +33,9 @@ Engage. Enter it once in the **staging** dashboard (`https://staging-engage.zuvo
 | Sunday | Closed |
 | Notes | Free parking in front of the clinic. The entrance is step-free. |
 
+Make sure **"Publish opening hours for this branch"** is ticked before you save (it is ticked
+by default from v0.6.14); then **Publish**.
+
 If an older branch exists for this clinic (for example "Ikoyi" or "Lekki" from earlier tests),
 **archive** it so the chat only knows about Wuse 2.
 
