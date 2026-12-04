@@ -14,7 +14,7 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 
 > **Status (2026-12-03):** Phases 0–5 and the design track are complete and accepted. Phase 6 is
 > in progress, with stages 6A–6I complete: a fully tested **staging** environment has run since
-> 28 November, and **production** went live on 2 December 2026 (now on release `v0.6.14`) at
+> 28 November, and **production** went live on 2 December 2026 (now on release `v0.6.15`) at
 > [engage.zuvoora.com](https://engage.zuvoora.com). Production has passed its restore and
 > secret-rotation drills, and its security checklist was signed by the founder on 3 December for
 > **synthetic data only**.
@@ -336,7 +336,7 @@ The dashboard receives only browser-safe values (`NEXT_PUBLIC_SUPABASE_URL`,
 | Suite | Command | Scope | Current result* |
 |---|---|---|---|
 | Database (pgTAP) | `npm run db:test` | Roles, RLS and cross-tenant denial, audit immutability, content publishing, domains, documents, widget access, retrieval, jobs, scheduling, bookings, webhooks, plans, usage metering, document AI, demo requests, operations monitoring, data retention | 503 / 503 |
-| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision, logging) and integration tests through the real API and local Supabase | 669 passed, 4 skipped (Linux-only, live ClamAV in CI) |
+| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision, logging) and integration tests through the real API and local Supabase | 677 passed, 4 skipped (Linux-only, live ClamAV in CI) |
 | End-to-end (Playwright) | `cd apps/web; npm run build; npm run test:e2e` | Real browser → dashboard → API → database, with local fakes for Cal.com and OpenRouter and two test "clinic websites" for cross-site embedding; account recovery; axe WCAG 2.2 AA checks on public pages, dashboard and widget | 30 / 30 |
 | AI evaluation | `pytest tests/integration/test_evaluation.py` (hostile-model mode, part of every run and CI; the capped live mode runs only with `EVAL_LIVE=1` and a dedicated key) | 46 synthetic cases: emergency, medical-advice safety, prompt injection, tenant isolation, answer quality | 100% in the safety categories; 93.8% quality (live run) |
 | Lint / types | `ruff check .`, `npm run lint`, `npm run typecheck` | | clean |

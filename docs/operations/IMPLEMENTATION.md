@@ -23,7 +23,7 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 |---|---|---|
 | Dashboard | `https://staging-engage.zuvoora.com` (behind Cloudflare Access) | `https://engage.zuvoora.com` |
 | API and widget | `https://staging-api-engage.zuvoora.com` | `https://api-engage.zuvoora.com` |
-| Release | `v0.6.14` | `v0.6.14` |
+| Release | `v0.6.15` | `v0.6.15` |
 | Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 24 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 24 migrations |
 | Data | Synthetic only | Synthetic only (no clinic yet) |
 | Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; restore drill passed (2026-12-03) |
@@ -736,6 +736,7 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
     - `zuvoora-engage-api@sha256:53a73de70914ee2de4982b9b47a9f4251d410a64c554321a14dc1ca12618c159`
     - `zuvoora-engage-web-staging@sha256:e1bb39088a4a4c1e43ead2ad0dd79465dc7caff93f6185d1defa80d460821c23`
     - `zuvoora-engage-web-production@sha256:b24c7d05b5299b402daad5c92180505b3ea47f2e9123242629d596266886e348`
+  - **Staging and production deployed `v0.6.15`** (founder, 2026-12-04; production backup immediately before: `backup OK: database 628671 bytes, 0 stored files (10440 bytes), disk 6%`). Claude from outside: both APIs `/health/ready` and `/health/worker` 200, `/docs` 404; production `/login` 200. Staging demo chat (public widget API): "How much is an eye test?" → "Comprehensive eye examination: ₦15,000 (about 30 minutes). Children's eye test: ₦10,000 (about 30 minutes)."; "…for my daughter?" → only the children's eye test; "How much are glasses?" → "Glasses and frames: Frames from ₦25,000; lenses priced separately." (Another synthetic conversation in the staging inbox.)
   - **Documentation refresh (2026-12-03):** README (status, deployment and operations, configuration, test results, security model, roadmap), this tracker's status, environments and Phase 6 exit checklist, the phased plan (status per phase and per 6A–6J stage), `SCHEDULED_JOBS.md` (clean-up and retention), the security baseline (controls 13–16), the checklist evidence for production, the deployment plan status, `.env.example` (operations, pool, `CALENDLY_ENABLED`) and `CLAUDE.md` (current phase).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
