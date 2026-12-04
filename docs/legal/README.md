@@ -17,6 +17,16 @@
 
 Placeholders are written as `[[LIKE THIS]]` and must be filled in before review is finished.
 
+## Pilot pack (for the first Abuja clinics, signed before going live)
+
+Plain-English documents built from these drafts for the free two-month pilot, in
+[`pilot/`](pilot/): `PILOT_AGREEMENT.md` (with the data-protection, subprocessor and retention
+schedules), `PATIENT_PRIVACY_NOTICE.md`, `CLINIC_ONE_PAGER.md`, `PILOT_INTEREST_FORM.md`,
+`ONBOARDING_CHECKLIST.md` and `FOUNDER_RISK_SUMMARY.md`. They are generated as branded Word and PDF
+files outside the repository (`D:\technologies\engage-pilot-pack`), where the company's RC number
+is filled in from a private file; the RC number is never written into this public repository.
+They are not legal advice either; the risk summary lists what a lawyer should check and when.
+
 ## Facts the drafts rely on (all verified in the system on 2026-12-03)
 
 - **Market:** eye clinics in Nigeria, starting with a pilot in **Abuja (FCT)**, where the founder is
