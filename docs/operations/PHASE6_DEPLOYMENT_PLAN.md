@@ -1,11 +1,11 @@
 # Phase 6 — Deployment Plan and Readiness Report (Contabo VPS)
 
-**Status (2026-12-05): stages 6A–6I are complete; 6J has not started.**
+**Status (2026-12-05): stages 6A–6I are complete; 6J (pilot clinics) is cleared to start.**
 Staging has run since 2026-11-28 and was fully exercised, security-tested, backed up and
 restore-drilled. Production was deployed on 2026-12-02 (now `v0.6.17`; founder go-ahead recorded for each release),
 passed its restore and secret-rotation drills, and the founder signed the security checklist for
-it on 2026-12-03. It holds **synthetic data only**: under decision D6, real clinics and patients wait for the reviewed
-legal documents (R5). Evidence for every step is in
+it on 2026-12-03. Until the first pilot clinic signs it holds **synthetic data only**. Decision D6 was amended on 2026-12-05: real data only for
+pilot clinics with a signed Pilot Agreement, at most three, with the founder's second sign-off of the checklist. Evidence for every step is in
 [IMPLEMENTATION.md](IMPLEMENTATION.md); the go/no-go list is the
 [production security checklist](../security/PRODUCTION_SECURITY_CHECKLIST.md).
 
@@ -74,7 +74,7 @@ The IP address is deliberately not recorded in this public repository.
 | D4 | **AI on at launch**: answers and document reading, with the production OpenRouter key and its credit limit as the hard stop | The budgets stay as they are (clinic $0.20 a day, platform $0.50 a day, $2 a month) until usage is known. The live evaluation on staging (6F) must pass first. |
 | D5 | **Scan uploads for viruses during the pilot** | ClamAV is added in 6A (below). R16 becomes a build item. |
 | D13 | **Main ZUVOORA later, on the same VPS** (founder, 2026-11-28). Engage is launched and piloted first; the main ZUVOORA application is deployed afterwards on this VPS, which is upgraded or supplemented if resources run short. | `zuvoora.com`, `www.zuvoora.com` and `api.zuvoora.com` already point (proxied) at this VPS but nothing serves them; they returned Cloudflare errors before 6D (521) and still do (525). Accepted until the main deployment. At that point the main application gets its own Caddy site blocks in `deploy/proxy/Caddyfile`, its own Origin certificate (the Engage one covers only the four Engage names), its own Compose project and networks, and memory limits sized against Engage's. The resource budget (§5) is re-checked then. |
-| D6 | **No lawyer yet** | Everything technical can go ahead, including production deployment with test data. **Real patient conversations wait** for reviewed legal documents (R5). Claude can prepare clearly marked *drafts* (privacy notice, terms, DPA, retention schedule) to shorten the lawyer's work; they are not legal advice. |
+| D6 | **No lawyer yet** — *amended 2026-12-05* | Original (2026-11-24): everything technical can go ahead, including production deployment with test data; real patient conversations wait for reviewed legal documents (R5); Claude prepares clearly marked drafts. **Amended by the founder on 2026-12-05:** real patient data is allowed for **pilot clinics that have signed the Pilot Agreement** (`docs/legal/pilot/`, with its data-protection schedule), **at most three clinics**, onboarded one at a time, **administrative use only**; the published privacy notices (ADR-048), the incident-contact note and the support addresses are in place. The legal review is deferred and the risks in `docs/legal/pilot/FOUNDER_RISK_SUMMARY.md` are accepted in writing: "I accept the pilot risks in FOUNDER_RISK_SUMMARY and sign the security checklist for pilot clinics with real data under a signed Pilot Agreement, at most 3 clinics, administrative use only, 2026-12-05." A lawyer reviews the documents at the first trigger: the first paying clinic, more than three clinics or clinics outside Abuja, any data incident, any dispute, or any letter from the NDPC. |
 
 ### Virus scanning design (D5)
 

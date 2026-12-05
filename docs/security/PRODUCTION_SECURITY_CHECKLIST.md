@@ -5,10 +5,13 @@ a pilot clinic is onboarded. Items not done are marked **risk accepted** with th
 and date, or the pilot waits. Finding IDs (R1–R21) refer to
 [PHASE6_DEPLOYMENT_PLAN.md](../operations/PHASE6_DEPLOYMENT_PLAN.md) §4.
 
-**Status (2026-12-03): signed by the founder for production with synthetic data.** Items 1–46 are
-ticked (three of them as founder risk acceptances); items 47–51 (legal and operations) are open, and
-no pilot clinic is onboarded until they are done and the founder signs again. This checklist does not
-amount to a certification or a statement of legal compliance.
+**Status (2026-12-05): signed by the founder a second time, for pilot clinics with real data.**
+Items 1–46 were signed for synthetic data on 2026-12-03 (three of them as founder risk acceptances).
+Items 47–51 were completed or accepted on 2026-12-05: "I accept the pilot risks in FOUNDER_RISK_SUMMARY and sign the security checklist for pilot clinics with real data under a signed Pilot Agreement, at most 3 clinics, administrative use only, 2026-12-05." Conditions: a signed
+Pilot Agreement before a clinic's chat is switched on, at most three clinics, one at a time,
+administrative use only; a lawyer reviews the documents at the first trigger in
+`docs/legal/pilot/FOUNDER_RISK_SUMMARY.md`. This checklist does not amount to a certification or a
+statement of legal compliance.
 
 ## Evidence review (Claude, 2026-12-01, end of 6H; updated 2026-12-03 during 6I, both environments on v0.6.10)
 
@@ -64,7 +67,7 @@ Boxes stay unticked until the founder signs. Key: **OK** = evidence recorded in 
 | 44 | Malicious uploads | OK | Active-content PDF, macro Word file, zip bomb refused in the dashboard; EICAR detected by staging ClamAV (Windows Defender blocked the file itself from the browser). |
 | 45 | Webhook replay; Calendly live | OK | Bad/missing signatures → 401 on staging; replay protection unit-tested. Calendly hidden for the pilot (founder, 2026-12-01): `CALENDLY_ENABLED` off by default, the API refuses new Calendly connections (`provider_unavailable`), the dashboard and website offer Cal.com only. |
 | 46 | Failure drills | OK | Worker stop, DB unreachable, AI unreachable, Resend 401: alerts fired and the service recovered (fail-fast fix in v0.6.8). |
-| 47–51 | Legal and operations | OPEN | Drafts ready (2026-12-03): privacy notice, patient notice template, terms and DPA in `docs/legal/`; incident runbook `docs/operations/INCIDENT_RESPONSE.md` and support procedure `docs/operations/SUPPORT_PROCEDURE.md`. Since then: pilot pack with a Pilot Agreement that includes the data-protection schedule (`docs/legal/pilot/`, 2026-12-04); support, privacy and security addresses on `engage.zuvoora.com` working (2026-12-05); privacy notices published (v0.6.17, ADR-048). The Bitwarden "Engage incident contacts" note was created by the founder on 2026-12-05 and a deputy chosen (named only in the note; clinic lines added as each signs). Still to do: the founder's decision on real data for signed pilot clinics with the legal review deferred (risk acceptance), and the founder's second go-ahead: 6J. |
+| 47–51 | Legal and operations | ACCEPTED / DONE | **Signed by the founder, 2026-12-05** (risk acceptance for the deferred legal review; see the status above). Drafts ready (2026-12-03): privacy notice, patient notice template, terms and DPA in `docs/legal/`; incident runbook `docs/operations/INCIDENT_RESPONSE.md` and support procedure `docs/operations/SUPPORT_PROCEDURE.md`. Since then: pilot pack with a Pilot Agreement that includes the data-protection schedule (`docs/legal/pilot/`, 2026-12-04); support, privacy and security addresses on `engage.zuvoora.com` working (2026-12-05); privacy notices published (v0.6.17, ADR-048). The Bitwarden "Engage incident contacts" note was created by the founder on 2026-12-05 and a deputy chosen (named only in the note; clinic lines added as each signs). The founder's decision on real data for signed pilot clinics (D6 amended) and second go-ahead were given on 2026-12-05. Open after the pilot starts: the lawyer's review at the first trigger. |
 
 ## Server (VPS)
 - [x] Ubuntu LTS is supported, with no pending security updates; unattended security upgrades are on.

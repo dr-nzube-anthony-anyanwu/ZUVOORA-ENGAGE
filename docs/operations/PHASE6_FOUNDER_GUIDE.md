@@ -1427,6 +1427,12 @@ Claude does most of this. Your jobs:
 
 ## Part 10 — Legal papers (start now, it takes time)
 
+> **Update (5 Dec): you chose to start the pilot without a lawyer.** Each clinic signs the
+> plain-English **Pilot Agreement** instead (`D:\technologies\engage-pilot-pack`), and you accepted
+> the risks in writing. The lawyer comes in at the first trigger: the first paying clinic, more than
+> three clinics, any incident, dispute or NDPC letter. See **Part 12**. The text below is kept for
+> when that happens.
+
 Real patient conversations must not go through the system until these are ready. Ask a
 **qualified lawyer** who knows the Nigeria Data Protection Act 2023, and the laws of any other
 country where your clinics are, to prepare or review:
@@ -1472,7 +1478,88 @@ For each clinic, collect:
 - [ ] Their booking system (Cal.com, Calendly or none) and who can connect it.
 - [ ] Their opening hours, services, prices and FAQs (they can also type these in themselves).
 
-Clinics are switched on **one at a time**, with a check-in call after the first week.
+Clinics are switched on **one at a time**, with a check-in call after the first week. The step-by-step is in **Part 12**.
+
+---
+
+## Part 12 — Starting the pilot (one clinic at a time)
+
+**You signed for this on 5 Dec ✅.** The rules you accepted: a **signed Pilot Agreement before the
+chat is switched on**, at most **three clinics**, one at a time, administrative use only.
+Keep a copy of `ONBOARDING_CHECKLIST` (from the pilot pack) for each clinic and write the date
+next to each step.
+
+#### 12.1 — Before anything (with the clinic owner)
+1. Show the demo: **staging-clinic-engage.zuvoora.com** on your phone or laptop. Leave the
+   **one-pager** and the **interest form**.
+2. When they say yes: fill in the yellow blanks in the **Pilot Agreement** (Word file in
+   `D:\technologies\engage-pilot-pack`): the clinic's legal name, address, owner, start date
+   and an agreement number such as `ZV-PILOT-001`. Save it as a PDF.
+3. Send it, answer questions, and get it **signed by the clinic and by you**. Each keeps a copy.
+   Save the signed copy in a private folder (not in the repository, not in the GitHub folder).
+4. Add the clinic to your Bitwarden note **"Engage incident contacts"**, under PILOT CLINICS: clinic
+   name, owner name, mobile, email.
+5. Tell Claude: **"Pilot Agreement ZV-PILOT-001 signed"** (no names or phone numbers needed).
+
+#### 12.2 — Create the clinic (10 min)
+1. Open **engage.zuvoora.com/login** and sign in with your ZubeVision admin account and the
+   two-factor code.
+2. Click **Open platform tools → Clinics**.
+3. In **Create a clinic**: the clinic's name as patients know it, its registered business name,
+   the **owner's email**, starting plan **Professional** (it includes the reminders the one-pager
+   promises) → **Create clinic**. The owner gets an invitation email.
+4. Find the clinic's box lower on the page. Set **Status: Trial**, **Period end:** the pilot's end
+   date (two months from the start), **Agreed monthly price:** `0`, **Notes:** `Pilot ZV-PILOT-001`
+   → **Save subscription**. (The end date is only a reminder for you; nothing switches off by
+   itself.)
+5. Do **not** click **Activate clinic** yet; the chat stays off until 12.5.
+
+#### 12.3 — Set up with the clinic's team (about 1 hour, sit with them)
+1. The owner opens the invitation email, sets a password and **switches on two-factor sign-in**:
+   on their first page, click **Set up or verify two-factor authentication** and scan the QR code. Help them install an authenticator app on their phone.
+2. Together, in the dashboard: **Profile** (phone, email, website), **Branches** (address and
+   opening hours: tick every open day), **Services** (with prices), **FAQs** (HMO, parking, what
+   to bring). Read each one with the owner, then **Publish**.
+3. **Chat widget:** logo, colour, button text, greeting.
+4. Open the patient privacy notice to check it with the owner: in **Chat widget**, copy the
+   32-letter key from the snippet, then open
+   `https://api-engage.zuvoora.com/widget/v1/privacy?key=` followed by the key. (It shows only
+   after 12.5, when the clinic is active.) The clinic's name, phone and email come from the
+   **published** profile.
+5. **Website domains → Add a domain** → their website address → add the **TXT record** at their
+   domain provider (their web person can do it) → **Verify**.
+6. **Scheduling:** connect their Cal.com (as in 9.9, with the clinic's own Cal.com account and an
+   API key saved in **their** password manager, not yours), choose the appointment types →
+   **Save**. If they have no online calendar, skip this: the chat takes call-back requests instead.
+7. **Team:** invite the receptionists who will answer call-backs (role **Receptionist**).
+
+#### 12.4 — Put the chat on their website
+1. Give their web person the snippet from **Chat widget** (two lines). It goes just before
+   `</body>` on every page.
+2. Optional: their existing "Book appointment" buttons can open the booking directly. Add
+   `data-engage-open="booking"` to the button.
+
+#### 12.5 — Switch on (the Start Date)
+1. Platform tools → the clinic → **Activate clinic**. Then **Chat widget → Turn chat on**.
+2. Test on their website from your phone: ask the opening hours, a price, and make a test booking
+   in your own name, then cancel it.
+3. Click **Privacy** at the bottom of the chat: the notice shows the clinic's name and contacts.
+4. Tell Claude: **"ZV-PILOT-001 live on [date]"**. Claude records it and checks from outside.
+
+#### 12.6 — During the pilot
+- **Week 1:** a call with the owner: unanswered questions (add FAQs), call-backs handled on time?
+- **Every two weeks:** the same call; look at **Analytics** together.
+- **Two weeks before the end:** talk about continuing on a paid plan. **Before the first paid
+  plan, the lawyer reviews the documents** (your rule).
+- Anything wrong with patients' data: `docs/operations/INCIDENT_RESPONSE.md` at once, and tell
+  the clinic within **24 hours**.
+
+#### 12.7 — If a clinic stops
+1. Platform tools → the clinic → **Data export and closing → Download data export (ZIP)** if the
+   clinic wants its data; send it securely (not by plain email), then delete your copy.
+2. **Close clinic for good** (type its name). Everything is deleted after 30 days, or click
+   **Delete now**.
+3. Remove the clinic from the Bitwarden incident note.
 
 ---
 

@@ -2,6 +2,8 @@
 
 For Dr. Nzube Anthony Anyanwu only, in plain language. These documents were prepared by an AI assistant, not a Nigerian lawyer; they are written carefully against Nigerian law and the Nigeria Data Protection Act 2023 (NDPA) as understood, but nobody has checked them professionally.
 
+**Accepted in writing by Dr. Nzube Anthony Anyanwu on 2026-12-05** (decision D6 amended; production security checklist signed for pilot clinics with real data).
+
 ## What the pack does well
 
 - The clinic signs before anything is switched on, and knows exactly what ZUVOORA Engage does and does not do (administrative only, never medical advice).

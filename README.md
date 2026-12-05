@@ -20,9 +20,9 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 > **synthetic data only**.
 > Next is a free two-month pilot with up to three eye clinics in Abuja (stage 6J). Each clinic signs
 > the plain-English Pilot Agreement before real patient data is used; privacy notices for patients
-> and for ZubeVision are published (ADR-048). The pilot starts after the founder's decision on real
-> data and second sign-off of the security checklist; a lawyer reviews the documents before the
-> first paying clinic.
+> and for ZubeVision are published (ADR-048). On 5 December the founder allowed real data
+> for signed pilot clinics (at most three) and signed the security checklist a second time; a
+> lawyer reviews the documents before the first paying clinic.
 
 ---
 
@@ -518,12 +518,14 @@ answers, the pilot pack (`docs/legal/pilot/`), professional addresses (`support@
 [`/privacy`](https://engage.zuvoora.com/privacy) and each clinic's patient notice, linked from the
 chat (ADR-048).
 
-Still open before real clinics:
-- The founder's decision to allow real data for pilot clinics with a signed Pilot Agreement (at
-  most three, administrative use only), with the risks of starting without a lawyer accepted in
-  writing ([`FOUNDER_RISK_SUMMARY.md`](docs/legal/pilot/FOUNDER_RISK_SUMMARY.md)), and the
-  second sign-off of the [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md)
-  (items 47–51).
+Cleared for the pilot (2026-12-05): the founder allowed real data for pilot clinics with a signed
+Pilot Agreement (at most three, one at a time, administrative use only), accepted the risks of
+starting without a lawyer in writing
+([`FOUNDER_RISK_SUMMARY.md`](docs/legal/pilot/FOUNDER_RISK_SUMMARY.md)) and signed the
+[production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) a second time
+(items 47–51).
+
+Still open:
 - A lawyer's review of the legal documents in [`docs/legal/`](docs/legal/README.md) at the first
   trigger: the first paying clinic, more than three clinics, any incident, dispute or letter from
   the NDPC. Retention periods stay provisional until then.
