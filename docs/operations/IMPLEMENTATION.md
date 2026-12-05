@@ -5,7 +5,7 @@ complete only after it has actually been verified; each entry names the commands
 and results it is based on. Architecture decisions are referenced as ADR-nnn
 (`docs/decisions/DECISION_LOG.md`).
 
-## Status at a glance (2026-12-03, end of 6I)
+## Status at a glance (2026-12-05)
 
 | Phase | Scope | Status |
 |---|---|---|
@@ -15,9 +15,9 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | 3 | Widget, answering, AI, evaluation, inbox; 3g document AI | Accepted 2026-11-22 (3g added and verified the same day) |
 | 4 | Scheduling, booking, webhooks, reminders, email | Accepted 2026-11-22 |
 | 5 | Plans, entitlements, metering, quotas, analytics | Accepted 2026-11-22 |
-| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** 6A–6I complete: staging fully exercised, security-tested, backed up and restore-drilled; production live since 2026-12-02 (now `v0.6.11`, synthetic data only), restore and rotation drills passed, security checklist signed by the founder for synthetic data (2026-12-03). **6J** (pilot clinics) waits for reviewed legal documents (R5, D6). |
+| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** 6A–6I complete: staging fully exercised, security-tested, backed up and restore-drilled; production live since 2026-12-02 (now `v0.6.17`, synthetic data only), restore and rotation drills passed, security checklist signed by the founder for synthetic data (2026-12-03). Since then: retention, clinic closure and export, branding and idle sign-out, the pilot pack (2026-12-04), professional email and the published privacy notices (v0.6.17, 2026-12-05). **6J** (pilot clinics) waits for the founder's D6 decision and second sign-off (checklist 47–51) and the Bitwarden incident-contact note. |
 
-**Environments (2026-12-03)**
+**Environments (2026-12-05)**
 
 | | Staging | Production |
 |---|---|---|
@@ -29,17 +29,17 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; restore drill passed (2026-12-03) |
 | Monitoring | UptimeRobot: API, worker | UptimeRobot: API, worker, dashboard |
 
-**Latest full verification** (2026-12-02/03, commits `80bb41a`–`cef330b`):
+**Latest full verification** (2026-12-05, commit `e66aa56`, release `v0.6.17`):
 
 | Check | Result |
 |---|---|
-| pgTAP (`npx supabase test db`) | 462 / 462 in 18 files |
-| pytest (`apps/api`) | 644 passed, 4 skipped (2 Linux-only resource-limit tests, 2 live-ClamAV tests that run in CI) |
-| Playwright (`apps/web`, `npm run test:e2e`) | 24 / 24 locally (2026-12-01); runs in CI on every push |
+| pgTAP (`npx supabase test db`) | 509 / 509 in 21 files |
+| pytest (`apps/api`) | 680 passed, 4 skipped (2 Linux-only resource-limit tests, 2 live-ClamAV tests that run in CI) |
+| Playwright (`apps/web`, `npm run test:e2e`) | 30 / 30 locally (2026-12-05); runs in CI on every push |
 | Ruff, ESLint, TypeScript, Next.js build, bundle-secret scan | clean / pass |
-| CI (`quality-and-security-baseline`, `security-scans`) | green on the `v0.6.10` release commit |
-| Release images (`images` workflow, Trivy HIGH/CRITICAL with a fix, secret scan) | `v0.6.10` success; dashboard image patched for OpenSSL CVE-2026-124709 and BusyBox CVE-2026-140044 |
-| Cloud databases | staging and production: 22 / 22 migrations, local = remote; `db lint --linked` clean |
+| CI (`quality-and-security-baseline`, `security-scans`) | green on the `v0.6.17` release commit |
+| Release images (`images` workflow, Trivy HIGH/CRITICAL with a fix, secret scan) | `v0.6.17` success; dashboard image patched for OpenSSL CVE-2026-124709 and BusyBox CVE-2026-140044 |
+| Cloud databases | staging and production: 25 / 25 migrations, local = remote; `db lint --linked` clean |
 | External production checks | SSL Labs **A+** (`engage`, `api-engage`); TLS 1.0/1.1 refused; HSTS, CSP, `X-Frame-Options: DENY`; `/docs` 404; foreign CORS 400 |
 | Log privacy review (`deploy/scripts/log-review.sh`, 24 h) | staging and production: 0 personal-data or secret matches |
 
@@ -771,7 +771,7 @@ Environments and deployment
 - [x] Worker and the daily domain re-verification job running as services; job-queue health visible. — Worker container with heartbeat health check and `/health/worker`; hourly operations check (item 11).
 - [x] Real visitor IP for rate limits. — `app/middleware.py` trusts only the proxy and dashboard networks (`FORWARDED_ALLOW_IPS`); forged headers ignored (item 15).
 - [x] Set `DEMO_REQUEST_NOTIFY_EMAIL` in production (2026-12-02).
-- [ ] Publish a reviewed privacy notice and terms and link them from the public footer and the demo form (R5). — v0.6.16: ZubeVision's notice at `/privacy` (footer and demo form) and each clinic's patient notice linked from the chat (ADR-048); not yet reviewed by a lawyer, terms still drafts.
+- [ ] Publish a reviewed privacy notice and terms and link them from the public footer and the demo form (R5). — v0.6.16/17, live in production 2026-12-05: ZubeVision's notice at `/privacy` (footer and demo form) and each clinic's patient notice linked from the chat (ADR-048); not yet reviewed by a lawyer, terms still drafts.
 - [x] Supabase `sb_publishable_` / `sb_secret_` keys; legacy JWT-based keys disabled in production (item 22).
 
 Monitoring, backups and recovery

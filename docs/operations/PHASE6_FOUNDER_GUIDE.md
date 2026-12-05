@@ -46,6 +46,10 @@ with made-up data only. Done: production settings and keys, first and nightly ba
 (v0.6.10, then v0.6.11), your admin account with two-factor login, backup alerts, three uptime
 monitors, SSL Labs A+, virus-scanner check, log review, production restore drill, key rotation
 drill, and **your signature on the security checklist for made-up data (3 Dec)**.
+Since then (4–5 Dec): the pilot pack in Word and PDF, your professional email addresses on
+`engage.zuvoora.com`, and the privacy notices (release **v0.6.17**, both servers). Next: your
+decision on real data for signed pilot clinics, the "Engage incident contacts" note in Bitwarden,
+and your second signature on the checklist; then the first clinic.
 
 **Still to do, in this order 👇** (stage 6J needs all of these before the first real clinic)
 

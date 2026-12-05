@@ -19,10 +19,10 @@
 
 | Channel | For | Notes |
 |---|---|---|
-| **Email:** [[support@zuvoora.com]] | Everything; the record of every request | *Create it with Cloudflare Email Routing (free), forwarding to the founder's inbox; reply from the same address. Until then, the address in each order form.* |
+| **Email:** support@engage.zuvoora.com | Everything; the record of every request | Cloudflare Email Routing forwards it to the founder's inbox (set up 2026-12-05); reply from the same address (Gmail "Send mail as"). |
 | **Phone / WhatsApp:** [[number in the order form]] | Urgent problems during support hours; outages | Follow up by email so there is a record |
-| **Security:** [[security@zuvoora.com]] (can forward to the same inbox) | Anyone reporting a vulnerability or a suspected breach | Treated as an incident (INCIDENT_RESPONSE.md) |
-| **Privacy:** [[privacy@zuvoora.com]] | Data-protection questions and requests | Named in the privacy notice |
+| **Security:** security@engage.zuvoora.com (forwards to the same inbox) | Anyone reporting a vulnerability or a suspected breach | Treated as an incident (INCIDENT_RESPONSE.md) |
+| **Privacy:** privacy@engage.zuvoora.com | Data-protection questions and requests | Named in ZubeVision's privacy notice (`/privacy`) and in every clinic's patient notice |
 
 Ask clinics **not to send patient details** (names, phone numbers, message text) by email or
 WhatsApp. To point at a conversation or booking, they give its date and time, or a screenshot with

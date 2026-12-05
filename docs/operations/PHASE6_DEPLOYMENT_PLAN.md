@@ -1,8 +1,8 @@
 # Phase 6 — Deployment Plan and Readiness Report (Contabo VPS)
 
-**Status (2026-12-03): stages 6A–6I are complete; 6J has not started.**
+**Status (2026-12-05): stages 6A–6I are complete; 6J has not started.**
 Staging has run since 2026-11-28 and was fully exercised, security-tested, backed up and
-restore-drilled. Production was deployed on 2026-12-02 (now `v0.6.11`; founder go-ahead recorded for each release),
+restore-drilled. Production was deployed on 2026-12-02 (now `v0.6.17`; founder go-ahead recorded for each release),
 passed its restore and secret-rotation drills, and the founder signed the security checklist for
 it on 2026-12-03. It holds **synthetic data only**: under decision D6, real clinics and patients wait for the reviewed
 legal documents (R5). Evidence for every step is in

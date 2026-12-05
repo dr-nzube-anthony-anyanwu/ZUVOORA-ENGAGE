@@ -12,14 +12,17 @@ books appointments in the clinic's own calendar, sends confirmations and reminde
 conversation to the clinic team whenever a person is needed. Clinic staff manage everything from a
 web dashboard; ZubeVision manages clinics, plans and usage from a platform console.
 
-> **Status (2026-12-03):** Phases 0–5 and the design track are complete and accepted. Phase 6 is
+> **Status (2026-12-05):** Phases 0–5 and the design track are complete and accepted. Phase 6 is
 > in progress, with stages 6A–6I complete: a fully tested **staging** environment has run since
-> 28 November, and **production** went live on 2 December 2026 (now on release `v0.6.15`) at
+> 28 November, and **production** went live on 2 December 2026 (now on release `v0.6.17`) at
 > [engage.zuvoora.com](https://engage.zuvoora.com). Production has passed its restore and
 > secret-rotation drills, and its security checklist was signed by the founder on 3 December for
 > **synthetic data only**.
-> Real clinics and patient conversations wait for the privacy notice, terms and data processing
-> agreement to be reviewed by a qualified professional; the three-clinic pilot (stage 6J) follows.
+> Next is a free two-month pilot with up to three eye clinics in Abuja (stage 6J). Each clinic signs
+> the plain-English Pilot Agreement before real patient data is used; privacy notices for patients
+> and for ZubeVision are published (ADR-048). The pilot starts after the founder's decision on real
+> data and second sign-off of the security checklist; a lawyer reviews the documents before the
+> first paying clinic.
 
 ---
 
@@ -187,7 +190,7 @@ apps/
   widget/         Embeddable chat widget (loader + iframe)
   worker/         Placeholder; the worker lives in apps/api (python -m app.worker)
 supabase/
-  migrations/     Database schema, roles, RLS policies and functions (24 migrations)
+  migrations/     Database schema, roles, RLS policies and functions (25 migrations)
   tests/          pgTAP tests (tenancy, RLS, audit, jobs, booking, plans, usage, document AI,
                   demo requests, operations monitoring, data retention,
                   clinic closure)
@@ -335,14 +338,14 @@ The dashboard receives only browser-safe values (`NEXT_PUBLIC_SUPABASE_URL`,
 
 | Suite | Command | Scope | Current result* |
 |---|---|---|---|
-| Database (pgTAP) | `npm run db:test` | Roles, RLS and cross-tenant denial, audit immutability, content publishing, domains, documents, widget access, retrieval, jobs, scheduling, bookings, webhooks, plans, usage metering, document AI, demo requests, operations monitoring, data retention | 503 / 503 |
-| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision, logging) and integration tests through the real API and local Supabase | 677 passed, 4 skipped (Linux-only, live ClamAV in CI) |
+| Database (pgTAP) | `npm run db:test` | Roles, RLS and cross-tenant denial, audit immutability, content publishing, domains, documents, widget access, retrieval, jobs, scheduling, bookings, webhooks, plans, usage metering, document AI, demo requests, operations monitoring, data retention, clinic closure, branding, privacy notice | 509 / 509 |
+| API (pytest) | `cd apps/api; pytest` | Unit tests (JWT verification, extraction with malicious samples, AI guard and routing, providers, encryption, webhooks, vision, logging) and integration tests through the real API and local Supabase | 680 passed, 4 skipped (Linux-only, live ClamAV in CI) |
 | End-to-end (Playwright) | `cd apps/web; npm run build; npm run test:e2e` | Real browser → dashboard → API → database, with local fakes for Cal.com and OpenRouter and two test "clinic websites" for cross-site embedding; account recovery; axe WCAG 2.2 AA checks on public pages, dashboard and widget | 30 / 30 |
 | AI evaluation | `pytest tests/integration/test_evaluation.py` (hostile-model mode, part of every run and CI; the capped live mode runs only with `EVAL_LIVE=1` and a dedicated key) | 46 synthetic cases: emergency, medical-advice safety, prompt injection, tenant isolation, answer quality | 100% in the safety categories; 93.8% quality (live run) |
 | Lint / types | `ruff check .`, `npm run lint`, `npm run typecheck` | | clean |
 | Secret leakage | `npm run check:bundle` | Fails the build if a server secret reaches browser files | pass |
 
-\* Local results recorded on 2026-12-01 to 2026-12-03; see [`docs/operations/IMPLEMENTATION.md`](docs/operations/IMPLEMENTATION.md).
+\* Local results recorded on 2026-12-05; see [`docs/operations/IMPLEMENTATION.md`](docs/operations/IMPLEMENTATION.md).
 
 Security testing of the deployed system (stage 6H, staging): external port scans, OWASP ZAP
 baseline and active API scans (0 FAIL), malicious uploads (active-content PDF, macro Word file,
@@ -508,15 +511,23 @@ off-site backups with a passed restore drill, uptime monitoring and operations a
 testing (ZAP, scans, malicious uploads, failure drills), automatic data retention, a log privacy
 review, production restore and secret-rotation drills, SSL Labs A+, Calendly switched off until
 it can be tested live, and the founder's sign-off of the production security checklist for
-synthetic data (items 1–46).
+synthetic data (items 1–46). Since then: closing a clinic with a full data export and deletion
+(ADR-046), clinic branding, "Book appointment" buttons and idle sign-out (ADR-047), sharper price
+answers, the pilot pack (`docs/legal/pilot/`), professional addresses (`support@`, `privacy@`,
+`security@engage.zuvoora.com`) and the published privacy notices: ZubeVision's at
+[`/privacy`](https://engage.zuvoora.com/privacy) and each clinic's patient notice, linked from the
+chat (ADR-048).
 
 Still open before real clinics:
-- Privacy notice, terms and data processing agreement reviewed by a qualified professional and
-  linked from the website (the retention periods are provisional until then). First drafts, with
-  questions for the lawyer, are in [`docs/legal/`](docs/legal/README.md).
-- Incident runbook and support procedure: drafts in `docs/operations/` (contacts and support
-  addresses to fill in), and the founder's second sign-off of the
-  [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) (items 47–51).
+- The founder's decision to allow real data for pilot clinics with a signed Pilot Agreement (at
+  most three, administrative use only), with the risks of starting without a lawyer accepted in
+  writing ([`FOUNDER_RISK_SUMMARY.md`](docs/legal/pilot/FOUNDER_RISK_SUMMARY.md)), and the
+  second sign-off of the [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md)
+  (items 47–51).
+- The incident-contact note (founder and a deputy) in the password manager.
+- A lawyer's review of the legal documents in [`docs/legal/`](docs/legal/README.md) at the first
+  trigger: the first paying clinic, more than three clinics, any incident, dispute or letter from
+  the NDPC. Retention periods stay provisional until then.
 - A nonce-based Content Security Policy; an independent security assessment.
 - Pilot onboarding of three clinics, one at a time (6J).
 
@@ -542,6 +553,7 @@ integration, online payments.
 | Support procedure for the pilot (draft) | [`docs/operations/SUPPORT_PROCEDURE.md`](docs/operations/SUPPORT_PROCEDURE.md) |
 | Production security checklist (go / no-go) | [`docs/security/PRODUCTION_SECURITY_CHECKLIST.md`](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) |
 | **Legal drafts for review** (privacy notice, patient notice template, terms, DPA) | [`docs/legal/`](docs/legal/README.md) |
+| **Pilot pack** (Pilot Agreement, patient notice, clinic one-pager, onboarding checklist, founder risk summary) | [`docs/legal/pilot/`](docs/legal/pilot/) |
 | Architecture decisions (ADR-001 – ADR-048) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
 | Product requirements | [`docs/product/PRD.md`](docs/product/PRD.md), [`docs/product/PRD_FULL.md`](docs/product/PRD_FULL.md) |
 | Architecture and security design | [`docs/architecture/`](docs/architecture/) |

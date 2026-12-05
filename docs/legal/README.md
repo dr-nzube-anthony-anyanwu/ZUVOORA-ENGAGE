@@ -85,10 +85,11 @@ They are not legal advice either; the risk summary lists what a lawyer should ch
 
 These are small and are made only after the texts are final:
 
-- Publish the privacy notice and terms on the website (`/privacy`, `/terms`) and link them in the
-  footer and next to the demo-request consent box.
-- Add a **"Privacy"** link in the chat widget, pointing to the clinic's patient privacy notice
-  (a new per-clinic setting), next to the existing "Automated assistant, not medical advice" line.
+- Done early for the pilot (v0.6.17, 2026-12-05, ADR-048): ZubeVision's privacy notice at
+  `/privacy` (footer and demo-request consent box) and each clinic's patient notice served by
+  Engage at `/widget/v1/privacy?key=…`, linked from the chat ("Privacy") and the consent boxes, with
+  the text of `pilot/PATIENT_PRIVACY_NOTICE.md`. After the review: update both texts to the
+  lawyer's version, and publish the terms (`/terms`) when clinics start paying.
 - Adjust the consent wording in the widget's call-back and booking forms if the lawyer changes it.
 - If the retention periods change, a new migration replaces `app_private.purge_expired_data()`.
 - Fill in checklist items 47–51 and the founder's second sign-off before the first real clinic.
