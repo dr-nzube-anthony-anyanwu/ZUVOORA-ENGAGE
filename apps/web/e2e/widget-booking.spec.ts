@@ -46,6 +46,10 @@ test("a patient books an appointment from the website chat", async ({ page }) =>
   await site.getByRole("link", { name: "Book appointment" }).click();
   const chat = site.frameLocator('iframe[title="Clinic chat assistant"]');
   await expect(chat.getByText("What would you like to book?")).toBeVisible();
+  // The booking panel folds away to read the conversation, and comes back where it was.
+  await chat.getByRole("button", { name: "Hide" }).click();
+  await expect(chat.getByRole("button", { name: "Eye exam · 30 min" })).toBeHidden();
+  await chat.getByRole("button", { name: "Show" }).click();
   await chat.getByRole("button", { name: "Eye exam · 30 min" }).click();
   await chat.locator(".times .choice").first().click();
   const details = chat.locator(".booking-form");

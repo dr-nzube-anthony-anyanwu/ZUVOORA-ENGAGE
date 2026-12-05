@@ -34,8 +34,26 @@ test("widget chat and handover work on the verified clinic website", async ({ pa
   expect(await page.evaluate(() => (window as unknown as { __xss?: number }).__xss)).toBeUndefined();
 
   // A person is always reachable, even after a good answer.
-  await chat.getByRole("button", { name: "Contact the clinic team" }).click();
+  // (When this file runs alone the hours are unpublished, so the form is already open.)
+  const contact = chat.getByRole("button", { name: "Contact the clinic team" });
+  if (await contact.isVisible()) await contact.click();
   await chat.getByLabel("Phone").fill("+234 801 000 0000");
+
+  // The form folds away so the conversation can be read, keeps what was typed, and can be closed.
+  const hide = chat.getByRole("button", { name: "Hide" });
+  await expect(hide).toHaveAttribute("aria-expanded", "true");
+  await hide.click();
+  await expect(chat.getByLabel("Phone")).toBeHidden();
+  await expect(chat.getByText("Ask the clinic team to contact you", { exact: true })).toBeVisible();
+  const show = chat.getByRole("button", { name: "Show" });
+  await expect(show).toHaveAttribute("aria-expanded", "false");
+  await show.click();
+  await expect(chat.getByLabel("Phone")).toHaveValue("+234 801 000 0000");
+  await chat.getByRole("button", { name: "Close the contact form" }).click();
+  await expect(chat.getByLabel("Phone")).toBeHidden();
+  await chat.getByRole("button", { name: "Contact the clinic team" }).click();
+  await expect(chat.getByLabel("Phone")).toHaveValue("+234 801 000 0000");
+
   await chat.getByRole("checkbox").check();
   await chat.getByRole("button", { name: "Send my details" }).click();
   await expect(chat.getByText(/clinic team has your details/)).toBeVisible();

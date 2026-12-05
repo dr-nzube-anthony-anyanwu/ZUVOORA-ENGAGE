@@ -38,6 +38,37 @@
     return link;
   }
 
+  /** Header of a panel under the conversation (call-back form, booking): its title, a Hide/Show
+   *  toggle that folds the body away so the conversation can be read, and extra buttons. */
+  function panelHead(
+    panel: HTMLElement, body: HTMLElement, heading: string, ...extra: HTMLElement[]
+  ): { head: HTMLDivElement; expand: () => void } {
+    const toggle = el("button", "panel-toggle");
+    toggle.type = "button";
+    toggle.setAttribute("aria-controls", body.id);
+    const set = (open: boolean) => {
+      body.hidden = !open;
+      panel.classList.toggle("collapsed", !open);
+      toggle.setAttribute("aria-expanded", String(open));
+      const chevron = el("span", "chevron", open ? "⌄" : "⌃");
+      chevron.setAttribute("aria-hidden", "true");
+      toggle.replaceChildren(open ? "Hide " : "Show ", chevron);
+      showLatest();
+    };
+    toggle.addEventListener("click", () => set(body.hidden));
+    set(true);
+    const buttons = el("div", "panel-buttons");
+    buttons.append(toggle, ...extra);
+    const head = el("div", "panel-head");
+    head.append(el("p", "handover-title", heading), buttons);
+    return { head, expand: () => set(true) };
+  }
+
+  /** Keep the latest message (for example "I can't answer that…") in view above a panel. */
+  function showLatest(): void {
+    requestAnimationFrame(() => { log.scrollTop = log.scrollHeight; });
+  }
+
   function el<K extends keyof HTMLElementTagNameMap>(
     tag: K, className?: string, text?: string,
   ): HTMLElementTagNameMap[K] {
@@ -78,7 +109,7 @@
   send.type = "submit";
   form.append(input, send);
 
-  const handover = buildHandoverForm();
+  const { box: handover, expand: expandHandover } = buildHandoverForm();
   // A person is always one click away, not only when the assistant cannot answer.
   const askTeam = el("button", "ask-team", "Contact the clinic team");
   askTeam.type = "button";
@@ -232,9 +263,11 @@
       booking.hidden = true;
       bookOpen.hidden = false;
     });
-    const top = el("div", "booking-head");
-    top.append(el("p", "handover-title", heading), close);
-    booking.replaceChildren(top, ...children);
+    const body = el("div", "panel-body");
+    body.id = "engage-booking-body";
+    body.append(...children);
+    const { head } = panelHead(booking, body, heading, close);
+    booking.replaceChildren(head, body);
     booking.hidden = false;
     bookOpen.hidden = true;
     (booking.querySelector("button.choice, input") as HTMLElement | null)?.focus();
@@ -362,13 +395,26 @@
   function showHandover(focus = true): void {
     handover.hidden = false;
     askTeam.hidden = true;
+    expandHandover();
     if (focus) handover.querySelector("input")?.focus();
   }
 
-  function buildHandoverForm(): HTMLFormElement {
+  function buildHandoverForm(): { box: HTMLFormElement; expand: () => void } {
     const box = el("form", "handover");
     box.hidden = true;
-    box.append(el("p", "handover-title", "Ask the clinic team to contact you"));
+    box.setAttribute("aria-label", "Ask the clinic team to contact you");
+    const body = el("div", "panel-body");
+    body.id = "engage-handover-body";
+    const close = el("button", "panel-close", "×");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close the contact form");
+    close.addEventListener("click", () => {
+      box.hidden = true;
+      askTeam.hidden = false;
+      showLatest();
+    });
+    const { head, expand } = panelHead(box, body, "Ask the clinic team to contact you", close);
+    box.append(head, body);
     const fields: [string, string, string][] = [
       ["name", "Name (optional)", "text"],
       ["phone", "Phone", "tel"],
@@ -381,7 +427,7 @@
       field.type = type;
       field.maxLength = name === "email" ? 254 : name === "phone" ? 30 : 120;
       wrap.append(field);
-      box.append(wrap);
+      body.append(wrap);
     }
     const consentWrap = el("label", "consent");
     const consent = el("input");
@@ -392,10 +438,10 @@
       " I agree that the clinic may use these details to contact me about my enquiry."));
     const handoverHint = el("p", "hint", "Please don't include medical details here. ");
     handoverHint.append(privacyLink("How your information is used"));
-    box.append(consentWrap, handoverHint);
+    body.append(consentWrap, handoverHint);
     const submit = el("button", "send", "Send my details");
     submit.type = "submit";
-    box.append(submit);
+    body.append(submit);
 
     box.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -418,6 +464,6 @@
         submit.disabled = false;
       }
     });
-    return box;
+    return { box, expand };
   }
 })();
