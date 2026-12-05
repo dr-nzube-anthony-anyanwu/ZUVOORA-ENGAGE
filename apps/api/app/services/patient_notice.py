@@ -4,6 +4,10 @@
 Text from `docs/legal/pilot/PATIENT_PRIVACY_NOTICE.md` (the version clinics accept in the Pilot
 Agreement, clause 5.6). Only the clinic's published name and contact details are filled in, all
 HTML-escaped. The page is static: no scripts, no images, no requests to anything else.
+
+The `email_off` markers (and `no-transform` on the response) stop Cloudflare's email obfuscation:
+it would replace every address with "[email protected]" plus a decoding script, which the page's
+CSP rightly blocks, so patients would see no contact address.
 """
 
 from __future__ import annotations
@@ -50,7 +54,7 @@ def render(clinic: str, phone: str | None, email: str | None, website: str | Non
 <meta name="robots" content="noindex">
 <title>Privacy notice: {name} website chat</title>
 <style>{_STYLE}</style></head>
-<body><main>
+<body><!--email_off--><main>
 <h1>How {name} uses your information in the website chat</h1>
 <p>This notice explains what happens to your information when you use the chat assistant on
 {name}'s website. {name} decides how your information is used; ZubeVision Technologies Ltd provides
@@ -110,5 +114,5 @@ clinic as shown above. You can also complain to the Nigeria Data Protection Comm
 
 <footer>The chat on this clinic's website is provided by ZUVOORA Engage, a product of ZubeVision
 Technologies Ltd (privacy@engage.zuvoora.com).</footer>
-</main></body></html>
+</main><!--/email_off--></body></html>
 """

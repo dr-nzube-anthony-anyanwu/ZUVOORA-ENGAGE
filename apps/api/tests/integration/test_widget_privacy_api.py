@@ -69,7 +69,9 @@ def test_notice_names_the_clinic_and_escapes_its_details(client, world, publishe
     assert "default-src 'none'" in csp and "frame-ancestors 'none'" in csp
     assert "script-src" not in csp  # no scripts at all
     assert response.headers["x-robots-tag"] == "noindex"
-    assert response.headers["cache-control"] == "public, max-age=300"
+    assert response.headers["cache-control"] == "public, max-age=300, no-transform"
+    # Cloudflare must not rewrite e-mail addresses into script-decoded links (CSP blocks them).
+    assert "<!--email_off-->" in response.text and "<!--/email_off-->" in response.text
 
     page = response.text
     assert "Clinic A &lt;script&gt;alert(1)&lt;/script&gt; &amp; Eyes" in page

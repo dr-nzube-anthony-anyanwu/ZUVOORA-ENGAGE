@@ -550,7 +550,9 @@ def widget_privacy_notice(
         clinic["public_email"],
         clinic["website_url"],
     )
-    return HTMLResponse(page, headers={**headers, "Cache-Control": "public, max-age=300"})
+    # no-transform: Cloudflare must not rewrite the page (see patient_notice).
+    cache = "public, max-age=300, no-transform"
+    return HTMLResponse(page, headers={**headers, "Cache-Control": cache})
 
 
 # ----- static assets (registered last so /widget/v1/frame is matched first) -----------------
