@@ -524,7 +524,6 @@ Still open before real clinics:
   writing ([`FOUNDER_RISK_SUMMARY.md`](docs/legal/pilot/FOUNDER_RISK_SUMMARY.md)), and the
   second sign-off of the [production security checklist](docs/security/PRODUCTION_SECURITY_CHECKLIST.md)
   (items 47–51).
-- The incident-contact note (founder and a deputy) in the password manager.
 - A lawyer's review of the legal documents in [`docs/legal/`](docs/legal/README.md) at the first
   trigger: the first paying clinic, more than three clinics, any incident, dispute or letter from
   the NDPC. Retention periods stay provisional until then.
