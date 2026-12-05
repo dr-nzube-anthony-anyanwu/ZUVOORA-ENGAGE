@@ -23,8 +23,8 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 |---|---|---|
 | Dashboard | `https://staging-engage.zuvoora.com` (behind Cloudflare Access) | `https://engage.zuvoora.com` |
 | API and widget | `https://staging-api-engage.zuvoora.com` | `https://api-engage.zuvoora.com` |
-| Release | `v0.6.15` | `v0.6.15` |
-| Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 24 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 24 migrations |
+| Release | `v0.6.17` | `v0.6.17` |
+| Database | Supabase `ZUVOORA ENGAGE` (eu-west-1), 25 migrations | Supabase `zuvoora-engage-production` (eu-west-1), 25 migrations |
 | Data | Synthetic only | Synthetic only (no clinic yet) |
 | Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; restore drill passed (2026-12-03) |
 | Monitoring | UptimeRobot: API, worker | UptimeRobot: API, worker, dashboard |
@@ -751,7 +751,9 @@ Remaining founder tasks (`PHASE6_FOUNDER_GUIDE.md`, "Where you are now"):
     - `zuvoora-engage-web-staging@sha256:eccda6a03026e8bd532c41564ff197ffc5f7d6cd0228ebeee8ed44c7259c1d0a`
     - `zuvoora-engage-web-production@sha256:92d5ce7608a00c1b2dfe96f0c12456f5234dc15b0509ce1518533cd5d87797f6`
   - **Staging deployed `v0.6.17`** (founder, 2026-12-05). Claude from outside: `/health/ready` and `/health/worker` 200; the demo clinic's notice 200 with `Cache-Control: public, max-age=300, no-transform`, `privacy@engage.zuvoora.com` shown as plain text, no `__cf_email__` rewriting and no injected scripts.
-  - Next: production backup, migration `20261207000001_widget_privacy` and deploy after the written go-ahead "I approve production release v0.6.17".
+  - **Written go-ahead (founder, 2026-12-05): "I approve production release v0.6.17"** (includes v0.6.16; production never ran v0.6.16).
+  - Production backup immediately before: `backup OK: database 628718 bytes, 0 stored files (10440 bytes), disk 7%`. Migration `20261207000001_widget_privacy` applied from `engage-prod-ops` (dry-run first; `migration list` 25, local = remote; `db lint --linked` no schema errors).
+  - **Production deployed `v0.6.17`** (founder, 2026-12-05). Claude from outside: API `/health/ready` and `/health/worker` 200, `/docs` 404, `/login` 200; `/privacy` 200 ("Privacy notice", no registration number), linked from the homepage footer and the demo-request form; the chat frame carries the Privacy link; the notice for an unknown key 404. On the dashboard's own pages Cloudflare's email obfuscation still rewrites `privacy@…`, decoded by Cloudflare's same-origin script, which the dashboard CSP allows (`script-src 'self'`).
   - **Documentation refresh (2026-12-03):** README (status, deployment and operations, configuration, test results, security model, roadmap), this tracker's status, environments and Phase 6 exit checklist, the phased plan (status per phase and per 6A–6J stage), `SCHEDULED_JOBS.md` (clean-up and retention), the security baseline (controls 13–16), the checklist evidence for production, the deployment plan status, `.env.example` (operations, pool, `CALENDLY_ENABLED`) and `CLAUDE.md` (current phase).
 - **Founder steps:** guide 9.9–9.13 (Cal.com, test website and domain verification, chat booking/reschedule/cancel, AI picture reading, staff invitation and password reset).
 - **Finding:** Engage records bookings only from its own chat; a booking made directly in Cal.com reaches the webhook, is signature-checked and recorded as `ignored`. Resend bounce/complaint events are not consumed by the app (Resend suppresses such addresses itself); delivery is checked in the Resend dashboard for the pilot.
