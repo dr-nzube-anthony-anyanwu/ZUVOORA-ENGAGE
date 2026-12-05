@@ -58,7 +58,8 @@ web dashboard; ZubeVision manages clinics, plans and usage from a platform conso
 - Live appointment booking through the clinic's Cal.com account, confirmed only after Cal.com
   confirms it. (A Calendly adapter is built and tested but switched off for the pilot until it has
   been tested live: `CALENDLY_ENABLED`.)
-- "Contact the clinic team" call-back requests at any point in the conversation.
+- "Contact the clinic team" call-back requests at any point in the conversation; the call-back and
+  booking panels can be hidden, shown again or closed so the conversation stays readable.
 - Buttons on the clinic's own page can open the chat (`data-engage-open`), or go straight to the
   booking steps (`data-engage-open="booking"`): the familiar "Book appointment" button, but with
   live times and instant confirmation instead of a callback form.
@@ -516,7 +517,8 @@ synthetic data (items 1–46). Since then: closing a clinic with a full data exp
 answers, the pilot pack (`docs/legal/pilot/`), professional addresses (`support@`, `privacy@`,
 `security@engage.zuvoora.com`) and the published privacy notices: ZubeVision's at
 [`/privacy`](https://engage.zuvoora.com/privacy) and each clinic's patient notice, linked from the
-chat (ADR-048).
+chat (ADR-048). And in the chat, the call-back and booking panels can be hidden, shown again or
+closed, so the conversation stays readable (v0.6.18).
 
 Cleared for the pilot (2026-12-05): the founder allowed real data for pilot clinics with a signed
 Pilot Agreement (at most three, one at a time, administrative use only), accepted the risks of

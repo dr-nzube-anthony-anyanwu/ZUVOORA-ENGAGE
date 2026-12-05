@@ -15,7 +15,7 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | 3 | Widget, answering, AI, evaluation, inbox; 3g document AI | Accepted 2026-11-22 (3g added and verified the same day) |
 | 4 | Scheduling, booking, webhooks, reminders, email | Accepted 2026-11-22 |
 | 5 | Plans, entitlements, metering, quotas, analytics | Accepted 2026-11-22 |
-| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** 6A–6I complete: staging fully exercised, security-tested, backed up and restore-drilled; production live since 2026-12-02 (now `v0.6.17`, synthetic data only), restore and rotation drills passed, security checklist signed by the founder for synthetic data (2026-12-03). Since then: retention, clinic closure and export, branding and idle sign-out, the pilot pack (2026-12-04), professional email and the published privacy notices (v0.6.17, 2026-12-05). Decision D6 amended and the checklist signed a second time on 2026-12-05: **6J (pilot clinics) is cleared to start**, one clinic at a time, each only after it signs the Pilot Agreement. |
+| 6 | Hardening, deployment, monitoring, backups, legal review, pilot | **In progress.** 6A–6I complete: staging fully exercised, security-tested, backed up and restore-drilled; production live since 2026-12-02 (now `v0.6.18`, synthetic data only), restore and rotation drills passed, security checklist signed by the founder for synthetic data (2026-12-03). Since then: retention, clinic closure and export, branding and idle sign-out, the pilot pack (2026-12-04), professional email, the published privacy notices (v0.6.17) and chat panels that fold away (v0.6.18), all 2026-12-05. Decision D6 amended and the checklist signed a second time on 2026-12-05: **6J (pilot clinics) is cleared to start**, one clinic at a time, each only after it signs the Pilot Agreement. |
 
 **Environments (2026-12-05)**
 
@@ -29,7 +29,7 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | Backups | Nightly, encrypted, off-site; restore drill passed | Nightly, encrypted, off-site; restore drill passed (2026-12-03) |
 | Monitoring | UptimeRobot: API, worker | UptimeRobot: API, worker, dashboard |
 
-**Latest full verification** (2026-12-05, commit `e66aa56`, release `v0.6.17`):
+**Latest full verification** (2026-12-05: pgTAP and pytest at `e66aa56` / `v0.6.17`; Playwright and CI at `3d675b4` / `v0.6.18`):
 
 | Check | Result |
 |---|---|
@@ -37,8 +37,8 @@ and results it is based on. Architecture decisions are referenced as ADR-nnn
 | pytest (`apps/api`) | 680 passed, 4 skipped (2 Linux-only resource-limit tests, 2 live-ClamAV tests that run in CI) |
 | Playwright (`apps/web`, `npm run test:e2e`) | 30 / 30 locally (2026-12-05); runs in CI on every push |
 | Ruff, ESLint, TypeScript, Next.js build, bundle-secret scan | clean / pass |
-| CI (`quality-and-security-baseline`, `security-scans`) | green on the `v0.6.17` release commit |
-| Release images (`images` workflow, Trivy HIGH/CRITICAL with a fix, secret scan) | `v0.6.17` success; dashboard image patched for OpenSSL CVE-2026-124709 and BusyBox CVE-2026-140044 |
+| CI (`quality-and-security-baseline`, `security-scans`) | green on the `v0.6.18` release commit |
+| Release images (`images` workflow, Trivy HIGH/CRITICAL with a fix, secret scan) | `v0.6.18` success; dashboard image patched for OpenSSL CVE-2026-124709 and BusyBox CVE-2026-140044 |
 | Cloud databases | staging and production: 25 / 25 migrations, local = remote; `db lint --linked` clean |
 | External production checks | SSL Labs **A+** (`engage`, `api-engage`); TLS 1.0/1.1 refused; HSTS, CSP, `X-Frame-Options: DENY`; `/docs` 404; foreign CORS 400 |
 | Log privacy review (`deploy/scripts/log-review.sh`, 24 h) | staging and production: 0 personal-data or secret matches |

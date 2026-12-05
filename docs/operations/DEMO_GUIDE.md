@@ -289,6 +289,8 @@ Open these addresses now so they are ready:
    - **You see:** *"I'm sorry, I don't have that information… Would you like the clinic team to
      contact you?"* and a short form **"Ask the clinic team to contact you"** opens.
    - **Say:** "It doesn't make things up. When it doesn't know, it offers a person."
+   - Click **Hide ⌄** on the form: it folds to one line and the whole conversation is readable;
+     **Show ⌃** brings it back with anything typed still there; **×** closes it.
 9. **Ask for a call-back.** In that form: **Phone** `+234 801 000 0000`, tick **"I agree that the
    clinic may use these details…"**, click **Send my details**.
    - **You see:** a message that the clinic team has your details.

@@ -105,7 +105,10 @@ height 44 px. Links in body text are underlined royal blue.
   actions, rounded bubbles, visible focus). System fonts only: the widget runs on clinics'
   websites and makes no requests beyond the API.
 - "Book an appointment" and "Contact the clinic team" are pill buttons; the call-back and booking
-  panels scroll within a capped height so the conversation stays visible.
+  panels scroll within a capped height (at most half the chat) so the conversation stays visible.
+  Each panel has a header with **Hide ⌄ / Show ⌃** (folds the panel to its title row, keeps what was
+  typed; `aria-expanded`) and a way out (**Cancel** for booking, **×** for the call-back form).
+  Opening or folding a panel scrolls the conversation to the latest message (v0.6.18).
 - The launcher button (`loader.ts`) uses the navy and a 48 px touch target.
 - The widget is branded with the clinic's name, not ZUVOORA, because it represents the clinic.
 
