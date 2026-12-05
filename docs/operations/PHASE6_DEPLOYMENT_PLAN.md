@@ -2,7 +2,7 @@
 
 **Status (2026-12-05): stages 6A–6I are complete; 6J (pilot clinics) is cleared to start.**
 Staging has run since 2026-11-28 and was fully exercised, security-tested, backed up and
-restore-drilled. Production was deployed on 2026-12-02 (now `v0.6.17`; founder go-ahead recorded for each release),
+restore-drilled. Production was deployed on 2026-12-02 (now `v0.6.18`; founder go-ahead recorded for each release),
 passed its restore and secret-rotation drills, and the founder signed the security checklist for
 it on 2026-12-03. Until the first pilot clinic signs it holds **synthetic data only**. Decision D6 was amended on 2026-12-05: real data only for
 pilot clinics with a signed Pilot Agreement, at most three, with the founder's second sign-off of the checklist. Evidence for every step is in
