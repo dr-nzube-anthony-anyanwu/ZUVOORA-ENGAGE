@@ -25,6 +25,8 @@ Security is a release requirement, not a final polish task. This is a practical 
     until the legal review).
 17. Idle sign-out of the dashboard after 15 minutes without activity, enforced in the browser and
     by the server (ADR-047).
+18. Privacy notices: each clinic's patient notice served by Engage and linked from the chat; ZubeVision's
+    own notice at `/privacy` (ADR-048).
 
 ## Tenant isolation tests
 - Anonymous user cannot query private tables.

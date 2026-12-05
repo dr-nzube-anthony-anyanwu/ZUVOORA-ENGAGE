@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Wordmark } from "./Wordmark";
 
-/** Public site footer. Links only to pages that exist (no legal pages until they are reviewed). */
+/** Public site footer. Links only to pages that exist (privacy notice: ADR-048). */
 export function SiteFooter() {
   const year = new Date().getFullYear();
   return (
@@ -34,6 +34,7 @@ export function SiteFooter() {
           <ul>
             <li><Link href="/#questions">Questions</Link></li>
             <li><Link href="/accessibility">Accessibility</Link></li>
+            <li><Link href="/privacy">Privacy</Link></li>
           </ul>
         </nav>
       </div>

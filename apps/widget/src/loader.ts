@@ -50,8 +50,10 @@
       if (mode === "booking") src.searchParams.set("start", "booking");
       frame.src = src.toString();
       frame.title = "Clinic chat assistant";
-      // Scripts and forms inside the frame only; no top navigation, popups or downloads.
-      frame.setAttribute("sandbox", "allow-scripts allow-same-origin allow-forms");
+      // Scripts and forms inside the frame; new tabs only, for the clinic's privacy notice
+      // (ADR-048). No top navigation of the clinic's page, no downloads.
+      frame.setAttribute("sandbox",
+        "allow-scripts allow-same-origin allow-forms allow-popups allow-popups-to-escape-sandbox");
       frame.referrerPolicy = "strict-origin";
       frame.style.cssText =
         "position:fixed;right:20px;bottom:84px;z-index:2147483000;width:min(380px,calc(100vw - 40px));" +

@@ -2,6 +2,7 @@
 
 import { useActionState, useId } from "react";
 import { submitDemoRequest, type DemoRequestState } from "@/lib/public-actions";
+import Link from "next/link";
 
 const INTERESTS = [
   { value: "demo", label: "A demo of ZUVOORA Engage" },
@@ -70,7 +71,7 @@ export function DemoRequestForm({ interest = "demo" }: { interest?: string }) {
       </div>
       <label className="mk-consent">
         <input type="checkbox" name="consent" required />
-        <span>I agree that ZubeVision Technologies Ltd. may contact me about this request. We use these details only to respond and keep them for up to 12 months.</span>
+        <span>I agree that ZubeVision Technologies Ltd. may contact me about this request. We use these details only to respond and keep them for up to 12 months. See our <Link href="/privacy">privacy notice</Link>.</span>
       </label>
       {state?.error && (
         <div role="alert" className="mk-form-error">

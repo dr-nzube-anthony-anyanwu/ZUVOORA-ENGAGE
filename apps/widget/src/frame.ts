@@ -29,6 +29,15 @@
   let ready = false;
   let bookingRequested = params.get("start") === "booking";
 
+  /** The clinic's patient privacy notice (ADR-048), opened in a new tab. */
+  function privacyLink(text: string): HTMLAnchorElement {
+    const link = el("a", "privacy-link", text);
+    link.href = `/widget/v1/privacy?key=${encodeURIComponent(params.get("key") ?? "")}`;
+    link.target = "_blank";
+    link.rel = "noopener";
+    return link;
+  }
+
   function el<K extends keyof HTMLElementTagNameMap>(
     tag: K, className?: string, text?: string,
   ): HTMLElementTagNameMap[K] {
@@ -83,7 +92,8 @@
   const actions = el("div", "actions");
   actions.append(bookOpen, askTeam);
   const footer = el("p", "foot",
-    "Automated assistant for clinic information — not medical advice. In an emergency, go to the nearest emergency department.");
+    "Automated assistant for clinic information — not medical advice. In an emergency, go to the nearest emergency department. ");
+  footer.append(privacyLink("Privacy"));
 
   void start();
 
@@ -317,7 +327,9 @@
       ` I agree that ${config.clinic} may use these details to manage this appointment.`));
     const submit = el("button", "send", kind.requires_confirmation ? "Request this time" : "Book this time");
     submit.type = "submit";
-    box.append(consentWrap, el("p", "hint", "Please don't include medical details."), submit);
+    const bookingHint = el("p", "hint", "Please don't include medical details. ");
+    bookingHint.append(privacyLink("How your information is used"));
+    box.append(consentWrap, bookingHint, submit);
     box.addEventListener("submit", async (event) => {
       event.preventDefault();
       const data = new FormData(box);
@@ -378,7 +390,9 @@
     consent.required = true;
     consentWrap.append(consent, el("span", undefined,
       " I agree that the clinic may use these details to contact me about my enquiry."));
-    box.append(consentWrap, el("p", "hint", "Please don't include medical details here."));
+    const handoverHint = el("p", "hint", "Please don't include medical details here. ");
+    handoverHint.append(privacyLink("How your information is used"));
+    box.append(consentWrap, handoverHint);
     const submit = el("button", "send", "Send my details");
     submit.type = "submit";
     box.append(submit);

@@ -75,3 +75,5 @@ body { font:14.5px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica 
 .foot { margin:0; padding:6px 14px 10px; font-size:11.5px; color:var(--muted); text-align:center; background:#fff; }
 
 @media (prefers-reduced-motion: reduce) { * { transition:none !important; animation:none !important; } }
+.privacy-link { color:var(--primary); text-decoration:underline; }
+.privacy-link:focus-visible { outline:3px solid var(--primary); outline-offset:2px; }

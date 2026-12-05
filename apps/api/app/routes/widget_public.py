@@ -21,7 +21,7 @@ from typing import Literal
 
 import psycopg
 from fastapi import APIRouter, Depends, Query, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 from pydantic import BaseModel, EmailStr, Field, field_validator
 
 from app.config import Settings, get_settings
@@ -30,7 +30,7 @@ from app.db import Database
 from app.deps import get_db
 from app.errors import ApiError, log_security_event
 from app.schemas import StrictModel
-from app.services import branding
+from app.services import branding, patient_notice
 from app.services.answering import booking_intent
 from app.services.answering.pipeline import FactsFirstResponder
 from app.services.assistant import (
@@ -63,6 +63,7 @@ LIMITS = {
     "booking_create_ip": (3600, 6),
     "booking_create_conversation": (3600, 4),
     "launcher_ip": (60, 120),  # one look-up per page view of a clinic's website (browser-cached)
+    "privacy_ip": (60, 60),
 }
 
 
@@ -204,10 +205,13 @@ def frame_config(
         raise ApiError(403, "widget_unavailable", "This chat is not available on this website.")
     with db.widget_transaction(clinic["tenant_id"]) as conn:
         booking = booking_intent.booking_available(conn)
-        look = conn.execute(
-            "select brand_color, logo_png from public.widget_configs where tenant_id = %s",
-            (clinic["tenant_id"],),
-        ).fetchone() or {}
+        look = (
+            conn.execute(
+                "select brand_color, logo_png from public.widget_configs where tenant_id = %s",
+                (clinic["tenant_id"],),
+            ).fetchone()
+            or {}
+        )
     color = look.get("brand_color")
     on_brand = branding.text_on(color) if color else None
     logo = look.get("logo_png")
@@ -487,9 +491,13 @@ def widget_launcher(
     with db.widget_transaction() as conn:
         _hit(conn, tokens, request, "launcher_ip", _client_ip(request))
         if KEY_RE.match(key):
-            look = conn.execute(
-                "select brand_color, launcher_label from app_private.widget_launcher(%s)", (key,)
-            ).fetchone() or {}
+            look = (
+                conn.execute(
+                    "select brand_color, launcher_label from app_private.widget_launcher(%s)",
+                    (key,),
+                ).fetchone()
+                or {}
+            )
     color = look.get("brand_color")
     on_brand = branding.text_on(color) if color else None
     body = {
@@ -502,6 +510,47 @@ def widget_launcher(
         body,
         headers={"Cache-Control": "public, max-age=300", "Access-Control-Allow-Origin": "*"},
     )
+
+
+# ----- the clinic's patient privacy notice (ADR-048) --------------------------------------------
+_NOTICE_CSP = (
+    "default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; "
+    "frame-ancestors 'none'"
+)
+
+
+@router.get("/widget/v1/privacy", include_in_schema=False)
+def widget_privacy_notice(
+    request: Request,
+    key: str = Query(default="", max_length=64),
+    db: Database = Depends(get_db),
+    tokens: WidgetTokens = Depends(get_widget_tokens),
+) -> HTMLResponse:
+    """Public, static notice for the clinic behind a widget key (its published details only)."""
+    clinic: dict | None = None
+    with db.widget_transaction() as conn:
+        _hit(conn, tokens, request, "privacy_ip", _client_ip(request))
+        if KEY_RE.match(key):
+            clinic = conn.execute(
+                "select display_name, public_phone, public_email, website_url "
+                "from app_private.widget_privacy(%s)",
+                (key,),
+            ).fetchone()
+    headers = {"Content-Security-Policy": _NOTICE_CSP, "X-Robots-Tag": "noindex"}
+    if clinic is None:
+        return HTMLResponse(
+            "<!doctype html><title>Not available</title>"
+            "<p>This privacy notice is not available.</p>",
+            status_code=404,
+            headers=headers,
+        )
+    page = patient_notice.render(
+        clinic["display_name"],
+        clinic["public_phone"],
+        clinic["public_email"],
+        clinic["website_url"],
+    )
+    return HTMLResponse(page, headers={**headers, "Cache-Control": "public, max-age=300"})
 
 
 # ----- static assets (registered last so /widget/v1/frame is matched first) -----------------

@@ -167,7 +167,7 @@ all members read, owners/admins (and MFA platform admins) write; no DELETE (arch
 - **Limits:** per visitor IP (keyed hash), per conversation and per clinic; messages ≤ 1,000
   characters; ≤ 50 messages per conversation; request bodies capped by the global middleware.
 - **Rendering:** the iframe UI and loader insert text with `textContent` only; the iframe is
-  sandboxed (`allow-scripts allow-same-origin allow-forms`); the loader only accepts `close`
+  sandboxed (`allow-scripts allow-same-origin allow-forms`, plus `allow-popups allow-popups-to-escape-sandbox` for the privacy notice link, ADR-048); the loader only accepts `close`
   messages from the Engage origin and frame. Conversation tokens are held in memory only.
 - **Handover:** consent checkbox required; phone or email required; one request per
   conversation; the conversation moves to `handover_requested`.

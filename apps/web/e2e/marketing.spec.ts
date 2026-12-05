@@ -53,7 +53,7 @@ test("questions open from the keyboard and the scripted demo responds", async ({
 
 test("small screens: no sideways scrolling, menu works, pages stay accessible", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 812 });
-  for (const path of ["/", "/request-demo", "/accessibility", "/login"]) {
+  for (const path of ["/", "/request-demo", "/accessibility", "/privacy", "/login"]) {
     await page.goto(path);
     await expectNoSidewaysScroll(page);
   }
@@ -64,9 +64,17 @@ test("small screens: no sideways scrolling, menu works, pages stay accessible", 
   await expectAccessible(page);
 });
 
-test("accessibility statement and sign-in page pass automated checks", async ({ page }) => {
+test("accessibility statement, privacy notice and sign-in page pass automated checks", async ({ page }) => {
   await page.goto("/accessibility");
   await expect(page.getByRole("heading", { level: 1, name: "Accessibility statement" })).toBeVisible();
+  await expectAccessible(page);
+  // ZubeVision's privacy notice (ADR-048): reachable from the footer, accessible, no RC number.
+  await page.getByRole("navigation", { name: "Company" }).getByRole("link", { name: "Privacy" }).click();
+  await expect(page).toHaveURL(/\/privacy$/);
+  await expect(page.getByRole("heading", { level: 1, name: "Privacy notice" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "privacy@engage.zuvoora.com" }).first())
+    .toHaveAttribute("href", "mailto:privacy@engage.zuvoora.com");
+  await expect(page.locator("main")).not.toContainText(/\bRC\b/);
   await expectAccessible(page);
   await page.goto("/login");
   await expect(page.getByRole("heading", { level: 1, name: "Sign in" })).toBeVisible();

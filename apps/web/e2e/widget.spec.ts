@@ -14,6 +14,15 @@ test("widget chat and handover work on the verified clinic website", async ({ pa
   const chat = page.frameLocator('iframe[title="Clinic chat assistant"]');
   await expect(chat.getByText(`Hello from E2E Clinic A ${runId}`)).toBeVisible();
 
+  // The clinic's patient privacy notice (ADR-048) opens in a new tab, named for this clinic.
+  const privacy = chat.getByRole("link", { name: "Privacy", exact: true });
+  await expect(privacy).toHaveAttribute("target", "_blank");
+  const [notice] = await Promise.all([page.context().waitForEvent("page"), privacy.click()]);
+  await notice.waitForLoadState();
+  await expect(notice.getByRole("heading", { level: 1 })).toContainText(`E2E Clinic A ${runId}`);
+  await expect(notice.getByText("It does not give medical advice.", { exact: false })).toBeVisible();
+  await notice.close();
+
   await chat.getByLabel("Your message").fill('<img src=x onerror="parent.__xss=1"> Are you open on Saturday?');
   await chat.getByRole("button", { name: "Send", exact: true }).click();
   await expect(chat.getByText(/<img src=x onerror=/)).toBeVisible();  // shown as text

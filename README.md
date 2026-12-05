@@ -542,7 +542,7 @@ integration, online payments.
 | Support procedure for the pilot (draft) | [`docs/operations/SUPPORT_PROCEDURE.md`](docs/operations/SUPPORT_PROCEDURE.md) |
 | Production security checklist (go / no-go) | [`docs/security/PRODUCTION_SECURITY_CHECKLIST.md`](docs/security/PRODUCTION_SECURITY_CHECKLIST.md) |
 | **Legal drafts for review** (privacy notice, patient notice template, terms, DPA) | [`docs/legal/`](docs/legal/README.md) |
-| Architecture decisions (ADR-001 – ADR-047) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
+| Architecture decisions (ADR-001 – ADR-048) | [`docs/decisions/DECISION_LOG.md`](docs/decisions/DECISION_LOG.md) |
 | Product requirements | [`docs/product/PRD.md`](docs/product/PRD.md), [`docs/product/PRD_FULL.md`](docs/product/PRD_FULL.md) |
 | Architecture and security design | [`docs/architecture/`](docs/architecture/) |
 | Tenancy, authorisation and RLS | [`docs/security/TENANCY_AND_RLS.md`](docs/security/TENANCY_AND_RLS.md) |

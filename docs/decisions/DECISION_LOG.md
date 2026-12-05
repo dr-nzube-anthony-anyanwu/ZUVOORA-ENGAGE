@@ -320,3 +320,19 @@ Record context, alternatives, decision and consequences for every major architec
   - Supabase refresh tokens still last until revoked; a stolen token is not limited by the idle timer (item 27 acceptance remains for the Pro-only server limits).
   - One extra public request per page view of a clinic's website (cached for 5 minutes by the browser).
   - Tests: pgTAP `20_widget_branding` (13); pytest `test_widget_branding_api.py` (8) and `test_branding.py` (contrast rules, mutation-checked); Playwright: page buttons and the no-calendar fallback (`widget-booking.spec.ts`, `widget.spec.ts`, including a forged-message check that fails with the source/origin check removed), `widget-branding.spec.ts`, `idle-signout.spec.ts` (browser clock and server cookie).
+
+### ADR-048 — Privacy notices: one per clinic served by Engage, and ZubeVision's own
+- **Status:** Accepted 2026-12-05 (founder: start the free Abuja pilot with the pilot pack; patients must be told how their information is used before clinics go live).
+- **Context:** The Pilot Agreement (clause 5.6) makes each clinic, as controller, show patients a privacy notice for the chat. Busy clinics rarely edit their websites, and a notice the clinic must host would often be missing or stale. ZubeVision also needs its own notice for website visitors, demo requests and staff accounts (Phase 6 exit item R5).
+- **Alternatives:**
+  - Each clinic publishes the notice on its own website: depends on every clinic's web developer; the chat could not link to it reliably.
+  - A notice inside the chat panel: too long for the small frame, and not linkable from a clinic's website.
+  - One generic Engage notice for all clinics: patients would not see which clinic decides about their data or how to contact it.
+- **Decision:**
+  - **Per-clinic patient notice:** `GET /widget/v1/privacy?key=<public widget key>` returns a static HTML page from the text of `docs/legal/pilot/PATIENT_PRIVACY_NOTICE.md`, filled only with the clinic's **published** name, public phone, public email and website (`app_private.widget_privacy`, migration `20261207000001_widget_privacy`, widget role only; nothing for an unknown key, a switched-off widget or a clinic that is not active). Every value is HTML-escaped; a website becomes a link only for `http(s)`. Headers: `Content-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'` (no scripts, cannot be framed), `X-Robots-Tag: noindex`, `Cache-Control: public, max-age=300`; rate-limited (60 per minute per IP). Unknown keys get a plain 404.
+  - **Links in the chat:** "Privacy" in the chat footer and "How your information is used" next to the call-back and booking consent boxes open the notice in a new tab (`target=_blank`, `rel=noopener`). The frame sandbox gains `allow-popups allow-popups-to-escape-sandbox` so the new tab works normally; top navigation of the clinic's page and downloads stay blocked.
+  - **ZubeVision's notice:** `/privacy` on the marketing site (visitors, demo requests, staff accounts; providers and countries; retention; NDPA rights; `privacy@engage.zuvoora.com`), linked from the footer ("Company") and the demo-request consent box. No registration number on public pages.
+- **Consequences:**
+  - The chat frame can open new tabs; content in the frame is still only Engage's own (messages are rendered as text), so this adds no route for clinic or patient input to open pages.
+  - The notices are plain-English drafts that a lawyer has not reviewed (founder's risk acceptance for the pilot); changing the wording needs a release.
+  - Tests: pgTAP `21_widget_privacy` (6); pytest `test_widget_privacy_api.py` (3, mutation-checked: without escaping the test fails); Playwright: the chat's Privacy link opens the clinic's notice (`widget.spec.ts`), `/privacy` from the footer with axe checks and on small screens (`marketing.spec.ts`).
